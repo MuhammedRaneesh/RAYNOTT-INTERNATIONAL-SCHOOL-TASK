@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Raynott Brand Palette */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-royal-indigo: #3A2E9C;
+  --color-dark: #1B1650;
+  --color-midnight-violet: #1B1650;
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-marigold-orange: #FF8A1F;
+  --color-accent-dark: #E8740C;
+  --color-mist: #F6F5FD;
+  --color-mist-lavender: #F6F5FD;
+  --color-surface-container: #EDEBFA;
+  --color-sky: #CFE3FF;
+  --color-soft-sky: #CFE3FF;
+  --color-ink: #1F1D3A;
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-line: #E4DFFF;
+  --color-outline: #ABA7CC;
+  --color-whatsapp: #15803D;
+
+  /* shadcn/ui Semantic Tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Radii */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-btn: 10px;
+  --radius-card: 14px;
+
+  /* Typography */
+  --font-sans: var(--font-figtree), "Figtree", sans-serif;
+  --font-body: var(--font-figtree), "Figtree", sans-serif;
+  --font-display: var(--font-bricolage), "Bricolage Grotesque", sans-serif;
+}
+
+:root {
+  --radius: 0.625rem;
+  --background: #FFFFFF;
+  --foreground: #1F1D3A;
+  --card: #FFFFFF;
+  --card-foreground: #1F1D3A;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F1D3A;
+  --primary: #3A2E9C;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F6F5FD;
+  --secondary-foreground: #1B1650;
+  --muted: #F6F5FD;
+  --muted-foreground: #464363;
+  --accent: #FF8A1F;
+  --accent-foreground: #1B1650;
+  --destructive: #BA1A1A;
+  --destructive-foreground: #FFFFFF;
+  --border: #E4DFFF;
+  --input: #ABA7CC;
+  --ring: #3A2E9C;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 140px;
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body);
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
