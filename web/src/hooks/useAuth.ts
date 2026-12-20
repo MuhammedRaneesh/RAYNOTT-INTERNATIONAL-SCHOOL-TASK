@@ -26,13 +26,19 @@ export function useLoginMutation() {
   });
 }
 
-export function useLogoutMutation() {
+export function useLogoutMutation(options?: { clearCache?: boolean }) {
   const queryClient = useQueryClient();
+  const clearCache = options?.clearCache ?? true;
 
   return useMutation({
     mutationFn: logoutSession,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: AUTH_QUERY_KEY });
+    },
     onSuccess: () => {
-      queryClient.setQueryData(AUTH_QUERY_KEY, null);
+      if (clearCache) {
+        queryClient.setQueryData(AUTH_QUERY_KEY, null);
+      }
     },
   });
 }

@@ -80,14 +80,6 @@ export function LoginView() {
   const loginMutation = useLoginMutation();
   const logoutMutation = useLogoutMutation();
 
-  const currentUser = sessionData?.user ?? null;
-
-  useEffect(() => {
-    if (!sessionLoading && currentUser) {
-      router.replace(ROLE_REDIRECT_PATHS[currentUser.role]);
-    }
-  }, [currentUser, router, sessionLoading]);
-
   const {
     register,
     handleSubmit,
@@ -101,8 +93,18 @@ export function LoginView() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isBusy = loginMutation.isPending || logoutMutation.isPending;
+  const isBusy =
+    isSubmitting || loginMutation.isPending || logoutMutation.isPending;
+
+  const currentUser = sessionData?.user ?? null;
+
+  useEffect(() => {
+    if (!sessionLoading && !isBusy && currentUser) {
+      router.replace(ROLE_REDIRECT_PATHS[currentUser.role]);
+    }
+  }, [currentUser, isBusy, router, sessionLoading]);
 
   const roleConfig =
     ROLE_CONFIGS.find((item) => item.id === activeRole) ?? ROLE_CONFIGS[0];
@@ -125,6 +127,7 @@ export function LoginView() {
   const onSubmit = async (values: LoginFormValues) => {
     if (isBusy) return;
     setAuthError(null);
+    setIsSubmitting(true);
 
     try {
       const result = await loginMutation.mutateAsync(values);
@@ -134,12 +137,14 @@ export function LoginView() {
         setAuthError(
           `This account belongs to the ${result.user.role} portal. Switch to the ${result.user.role} tab to sign in.`
         );
+        setIsSubmitting(false);
         return;
       }
 
       setValue("password", "");
       router.replace(ROLE_REDIRECT_PATHS[result.user.role]);
     } catch (error) {
+      setIsSubmitting(false);
       setAuthError(
         getApiErrorMessage(error, "Invalid email or password. Please try again.")
       );
@@ -221,7 +226,7 @@ export function LoginView() {
               </div>
             </div>
 
-            {sessionLoading || currentUser ? (
+            {sessionLoading || (currentUser && !isBusy) ? (
               <div className="py-12 flex items-center justify-center gap-2.5 text-[14px] font-medium text-muted-foreground">
                 <Loader2Icon className="size-5 animate-spin text-primary" />
                 <span>
@@ -376,7 +381,7 @@ export function LoginView() {
                     disabled={isBusy}
                     className="w-full h-11 text-[15px] mt-2"
                   >
-                    {loginMutation.isPending ? (
+                    {isBusy ? (
                       <>
                         <Loader2Icon className="size-4 animate-spin" />
                         <span>Logging in...</span>

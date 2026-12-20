@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import React from "react";
+import React, { useState } from "react";
 import {
+  AlertCircleIcon,
   GlobeIcon,
   GraduationCapIcon,
   Loader2Icon,
@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { ProtectedRoute } from "@/components/auth/ProtectedRoute";
 import { useLogoutMutation, useSessionQuery } from "@/hooks/useAuth";
+import { getApiErrorMessage } from "@/lib/api-client";
+import { LOGIN_PATH } from "@/lib/auth-config";
 import type { UserRole } from "@/types/auth.types";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/button";
@@ -44,18 +46,28 @@ const ROLE_META: Record<
 };
 
 function DashboardContent({ role }: { role: UserRole }) {
-  const router = useRouter();
   const { data: sessionData } = useSessionQuery();
-  const logoutMutation = useLogoutMutation();
+  const logoutMutation = useLogoutMutation({ clearCache: false });
+  const [isRedirecting, setIsRedirecting] = useState(false);
+  const [logoutError, setLogoutError] = useState<string | null>(null);
   const user = sessionData?.user;
   const meta = ROLE_META[role];
   const RoleIcon = meta.icon;
+  const isLoggingOut = logoutMutation.isPending || isRedirecting;
 
   const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setLogoutError(null);
+
     try {
       await logoutMutation.mutateAsync();
-    } finally {
-      router.replace(`/login?role=${role}`);
+      setIsRedirecting(true);
+      window.location.replace(`${LOGIN_PATH}?role=${role}`);
+    } catch (error) {
+      setIsRedirecting(false);
+      setLogoutError(
+        getApiErrorMessage(error, "Unable to log out. Please try again.")
+      );
     }
   };
 
@@ -89,15 +101,15 @@ function DashboardContent({ role }: { role: UserRole }) {
               type="button"
               variant="outline"
               size="sm"
-              disabled={logoutMutation.isPending}
+              disabled={isLoggingOut}
               onClick={() => void handleLogout()}
             >
-              {logoutMutation.isPending ? (
+              {isLoggingOut ? (
                 <Loader2Icon className="size-4 animate-spin" />
               ) : (
                 <LogOutIcon className="size-4" />
               )}
-              <span>Log out</span>
+              <span>{isLoggingOut ? "Logging out..." : "Log out"}</span>
             </Button>
           </div>
         </Container>
@@ -106,6 +118,16 @@ function DashboardContent({ role }: { role: UserRole }) {
       <div className="flex-1 py-12 lg:py-16">
         <Container className="max-w-2xl">
           <div className="rounded-[18px] border border-line bg-white p-7 sm:p-9 flex flex-col gap-5">
+            {logoutError && (
+              <div
+                role="alert"
+                className="rounded-[10px] border border-destructive/30 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-destructive flex items-start gap-2"
+              >
+                <AlertCircleIcon className="size-4 shrink-0 mt-0.5" />
+                <span>{logoutError}</span>
+              </div>
+            )}
+
             <div className="flex items-center gap-3">
               <span
                 className="inline-flex size-11 items-center justify-center rounded-[12px] bg-mist border border-line text-primary"
