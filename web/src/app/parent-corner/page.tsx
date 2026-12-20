@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ParentCornerGate } from "@/components/auth/ParentCornerGate";
 import { ParentCornerHub } from "@/components/sections/parent-corner/ParentCornerHub";
 import { PtmAndTransport } from "@/components/sections/parent-corner/PtmAndTransport";
 import { ParentGuidelines } from "@/components/sections/parent-corner/ParentGuidelines";
@@ -12,11 +13,11 @@ export const metadata: Metadata = {
 
 export default function ParentCornerPage() {
   return (
-    <>
+    <ParentCornerGate>
       <ParentCornerHub />
       <PtmAndTransport />
       <ParentGuidelines />
       <FeedbackAndFaqs />
-    </>
+    </ParentCornerGate>
   );
 }

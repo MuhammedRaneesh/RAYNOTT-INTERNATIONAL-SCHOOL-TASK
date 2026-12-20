@@ -11,9 +11,9 @@ export interface AuthUser {
 export const AUTH_STORAGE_KEY = "raynott_user_session";
 
 export const ROLE_REDIRECT_PATHS: Record<UserRole, string> = {
-  parent: "/parent-corner",
-  student: "/student-life",
-  staff: "/careers",
+  parent: "/dashboard/parent",
+  student: "/dashboard/student",
+  staff: "/dashboard/staff",
 };
 
 function deriveDisplayName(role: UserRole, identifier: string): string {

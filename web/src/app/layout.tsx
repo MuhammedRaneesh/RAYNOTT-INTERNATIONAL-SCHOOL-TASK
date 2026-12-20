@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/layout/Header";
-import { Footer } from "@/components/layout/Footer";
-import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
-import { MobileActionBar } from "@/components/layout/MobileActionBar";
+import { SiteChrome } from "@/components/layout/SiteChrome";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -40,13 +37,7 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <Header />
-        <main id="main-content" className="flex-1 pb-16 md:pb-0">
-          {children}
-        </main>
-        <Footer />
-        <WhatsAppButton />
-        <MobileActionBar />
+        <SiteChrome>{children}</SiteChrome>
       </body>
     </html>
   );

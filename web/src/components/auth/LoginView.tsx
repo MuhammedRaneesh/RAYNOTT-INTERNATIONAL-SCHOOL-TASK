@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import React, { useRef, useState, useSyncExternalStore } from "react";
 import {
+  ArrowLeftIcon,
   ArrowRightIcon,
   CheckCircle2Icon,
   EyeIcon,
@@ -51,7 +51,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     identifierLabel: "Registered Mobile Number or Email",
     identifierPlaceholder: "e.g. +91 98000 00000 or parent@example.com",
     emptyIdentifierError: "Please enter your registered mobile number or email.",
-    destinationLabel: "Open Parent Corner",
+    destinationLabel: "Open Parent Dashboard",
     icon: UsersIcon,
   },
   {
@@ -62,7 +62,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     identifierLabel: "Admission Number",
     identifierPlaceholder: "e.g. RIS-2026-001",
     emptyIdentifierError: "Please enter your admission number.",
-    destinationLabel: "Open Student Life",
+    destinationLabel: "Open Student Dashboard",
     icon: GraduationCapIcon,
   },
   {
@@ -73,7 +73,7 @@ const ROLE_CONFIGS: RoleConfig[] = [
     identifierLabel: "Staff ID",
     identifierPlaceholder: "e.g. STF-1042",
     emptyIdentifierError: "Please enter your staff ID.",
-    destinationLabel: "Open Staff Careers",
+    destinationLabel: "Open Staff Dashboard",
     icon: ShieldCheckIcon,
   },
 ];
@@ -196,42 +196,60 @@ export function LoginView() {
     : roleConfig;
 
   return (
-    <section className="min-h-[calc(100vh-140px)] bg-mist py-6 sm:py-10 lg:py-0 lg:flex lg:items-stretch overflow-x-clip">
-      <div className="w-full grid grid-cols-1 lg:grid-cols-12 mx-auto max-w-[1600px] lg:min-h-[calc(100vh-140px)]">
-        {/* Left Panel: Indigo Welcome Banner + Arch Photo */}
-        <div className="lg:col-span-6 bg-dark text-white px-5 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-center items-center text-center relative overflow-hidden">
+    <section className="min-h-screen bg-mist flex items-stretch overflow-x-clip">
+      <div className="w-full grid grid-cols-1 lg:grid-cols-12 min-h-screen">
+        {/* Left Panel: Clean Typographic Indigo Welcome Panel (no image) */}
+        <div className="lg:col-span-5 xl:col-span-6 bg-dark text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between relative overflow-hidden">
+          {/* Quiet geometric arch linework echoing Raynott's brand shape */}
           <div
-            className="pointer-events-none absolute -top-24 -left-24 size-72 rounded-full bg-primary/40 blur-3xl"
+            className="pointer-events-none hidden lg:block absolute -bottom-24 right-12 w-[360px] h-[520px] rounded-t-full border border-white/10"
             aria-hidden="true"
           />
           <div
-            className="pointer-events-none absolute -bottom-28 -right-24 size-72 rounded-full bg-accent/15 blur-3xl"
+            className="pointer-events-none hidden lg:block absolute -bottom-16 right-20 w-[280px] h-[440px] rounded-t-full border border-accent/20"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute -top-28 -left-28 size-80 rounded-full bg-primary/35 blur-3xl"
             aria-hidden="true"
           />
 
-          <div className="relative z-10 flex flex-col items-center max-w-md w-full">
-            <div className="relative w-44 sm:w-52 lg:w-[270px] aspect-[3/4] overflow-hidden rounded-t-full rounded-b-[16px] border-4 border-white/20 bg-primary/30 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.65)] mb-6 lg:mb-8">
-              <Image
-                src="/images/hero-campus.jpg"
-                alt="Students walking across Raynott International School campus"
-                fill
-                priority
-                sizes="(max-width: 1024px) 208px, 270px"
-                className="object-cover"
-              />
+          <div className="relative z-10 flex items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-white/85 hover:text-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm"
+            >
+              <ArrowLeftIcon className="size-4" />
+              <span>Back to website</span>
+            </Link>
+          </div>
+
+          <div className="relative z-10 my-10 lg:my-0 max-w-lg">
+            <div
+              className="mb-7 relative flex h-12 w-11 items-center justify-center rounded-t-full rounded-b-[5px] bg-primary text-white border border-white/15"
+              aria-hidden="true"
+            >
+              <span className="font-display text-[22px] font-bold leading-none mt-0.5">
+                R
+              </span>
+              <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-accent" />
             </div>
 
-            <h1 className="font-display text-[28px] sm:text-[34px] lg:text-[42px] font-bold leading-[1.1] tracking-[-0.025em] text-white text-balance">
+            <h1 className="font-display text-[32px] sm:text-[40px] lg:text-[48px] font-bold leading-[1.06] tracking-[-0.03em] text-white text-balance">
               Welcome back to Raynott
             </h1>
-            <p className="mt-2.5 text-[15px] sm:text-[16.5px] leading-[1.6] text-white/80 max-w-[36ch]">
+            <p className="mt-4 text-[16px] sm:text-[17.5px] leading-[1.62] text-white/75 max-w-[38ch]">
               A connected school community starts here.
             </p>
           </div>
+
+          <p className="relative z-10 hidden lg:block text-[13px] text-white/55">
+            Raynott International School &bull; Inspiring Young Minds. Building Global Leaders.
+          </p>
         </div>
 
         {/* Right Panel: White Login Card */}
-        <div className="lg:col-span-6 bg-mist flex items-center justify-center px-4 py-8 sm:px-8 sm:py-12 lg:px-14">
+        <div className="lg:col-span-7 xl:col-span-6 bg-mist flex items-center justify-center px-4 py-10 sm:px-8 sm:py-12 lg:px-14">
           <div className="w-full max-w-[460px] rounded-[20px] border border-line bg-white p-6 sm:p-8 shadow-[0_18px_46px_-26px_rgba(27,22,80,0.22)]">
             {/* Brand mark matching Header */}
             <div className="flex items-center gap-3 mb-6">
