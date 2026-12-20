@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState, useSyncExternalStore } from "react";
 import {
-  AlertCircleIcon,
+  ArrowRightIcon,
   CheckCircle2Icon,
   EyeIcon,
   EyeOffIcon,
@@ -14,13 +14,13 @@ import {
   LogOutIcon,
   ShieldCheckIcon,
   UsersIcon,
-  WifiOffIcon,
 } from "lucide-react";
 import {
-  AuthApiError,
-  loginRequest,
-  logoutRequest,
-  restoreSession,
+  AUTH_STORAGE_KEY,
+  clearLocalSession,
+  getStoredUser,
+  ROLE_REDIRECT_PATHS,
+  saveLocalSession,
   type AuthUser,
   type UserRole,
 } from "@/lib/auth-api";
@@ -37,9 +37,8 @@ interface RoleConfig {
   subheading: string;
   identifierLabel: string;
   identifierPlaceholder: string;
-  autoComplete: string;
   emptyIdentifierError: string;
-  inputType: "text";
+  destinationLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -48,36 +47,33 @@ const ROLE_CONFIGS: RoleConfig[] = [
     id: "parent",
     label: "Parent",
     heading: "Parent Login",
-    subheading: "Use your registered mobile number or email to sign in.",
+    subheading: "Use your registered mobile number or email to continue.",
     identifierLabel: "Registered Mobile Number or Email",
     identifierPlaceholder: "e.g. +91 98000 00000 or parent@example.com",
-    autoComplete: "username",
     emptyIdentifierError: "Please enter your registered mobile number or email.",
-    inputType: "text",
+    destinationLabel: "Open Parent Corner",
     icon: UsersIcon,
   },
   {
     id: "student",
     label: "Student",
     heading: "Student Login",
-    subheading: "Sign in using your school-issued admission number.",
+    subheading: "Continue using your school-issued admission number.",
     identifierLabel: "Admission Number",
     identifierPlaceholder: "e.g. RIS-2026-001",
-    autoComplete: "username",
     emptyIdentifierError: "Please enter your admission number.",
-    inputType: "text",
+    destinationLabel: "Open Student Life",
     icon: GraduationCapIcon,
   },
   {
     id: "staff",
     label: "Staff",
     heading: "Staff Login",
-    subheading: "Sign in using your assigned Raynott Staff ID.",
+    subheading: "Continue using your assigned Raynott Staff ID.",
     identifierLabel: "Staff ID",
     identifierPlaceholder: "e.g. STF-1042",
-    autoComplete: "username",
     emptyIdentifierError: "Please enter your staff ID.",
-    inputType: "text",
+    destinationLabel: "Open Staff Careers",
     icon: ShieldCheckIcon,
   },
 ];
@@ -89,10 +85,24 @@ function parseRole(param: string | null): UserRole {
   return "parent";
 }
 
-function displayIdentifier(user: AuthUser): string {
-  if (user.role === "parent") return user.mobile ?? user.email ?? "Registered parent";
-  if (user.role === "student") return user.admissionNumber ?? "Student account";
-  return user.staffId ?? "Staff account";
+function subscribeAuthStorage(onStoreChange: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const handler = (e: StorageEvent) => {
+    if (e.key === null || e.key === AUTH_STORAGE_KEY) {
+      onStoreChange();
+    }
+  };
+  window.addEventListener("storage", handler);
+  return () => window.removeEventListener("storage", handler);
+}
+
+function getSnapshotString(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(AUTH_STORAGE_KEY);
+  } catch {
+    return null;
+  }
 }
 
 export function LoginView() {
@@ -100,53 +110,32 @@ export function LoginView() {
   const searchParams = useSearchParams();
   const activeRole = parseRole(searchParams.get("role"));
 
+  // Sync cleanly with localStorage without triggering cascading effect renders
+  const storedRaw = useSyncExternalStore(
+    subscribeAuthStorage,
+    getSnapshotString,
+    () => null
+  );
+  const [localUserOverride, setLocalUserOverride] = useState<AuthUser | null | undefined>(
+    undefined
+  );
+
+  const currentUser: AuthUser | null =
+    localUserOverride !== undefined
+      ? localUserOverride
+      : storedRaw
+        ? getStoredUser()
+        : null;
+
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
   const [fieldErrors, setFieldErrors] = useState<{
     identifier?: string;
     password?: string;
   }>({});
-  const [formError, setFormError] = useState<{
-    kind: "invalid" | "network" | "server" | "rate_limited";
-    message: string;
-  } | null>(null);
-
   const [submitting, setSubmitting] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [sessionState, setSessionState] = useState<"checking" | "guest" | "authenticated">(
-    "checking"
-  );
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
-
   const isSubmittingRef = useRef(false);
-
-  // Restore authenticated state from HTTP-only cookie via GET /api/auth/me
-  useEffect(() => {
-    let cancelled = false;
-
-    restoreSession()
-      .then((user) => {
-        if (cancelled) return;
-        if (user) {
-          setCurrentUser(user);
-          setSessionState("authenticated");
-        } else {
-          setCurrentUser(null);
-          setSessionState("guest");
-        }
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setCurrentUser(null);
-        setSessionState("guest");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const roleConfig =
     ROLE_CONFIGS.find((item) => item.id === activeRole) ?? ROLE_CONFIGS[0];
@@ -156,7 +145,6 @@ export function LoginView() {
     setIdentifier("");
     setPassword("");
     setFieldErrors({});
-    setFormError(null);
     router.replace(`/login?role=${nextRole}`, { scroll: false });
   };
 
@@ -167,72 +155,45 @@ export function LoginView() {
     }
     if (!password) {
       errors.password = "Please enter your password.";
+    } else if (password.length < 4) {
+      errors.password = "Password must be at least 4 characters.";
     }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSubmittingRef.current || submitting) return;
-
-    setFormError(null);
     if (!validate()) return;
 
     isSubmittingRef.current = true;
     setSubmitting(true);
 
-    try {
-      const user = await loginRequest({
-        role: activeRole,
-        identifier: identifier.trim(),
-        password,
-      });
-      setCurrentUser(user);
-      setSessionState("authenticated");
-      setPassword("");
-      setFieldErrors({});
-      setFormError(null);
-    } catch (err) {
-      if (err instanceof AuthApiError) {
-        if (err.kind === "network") {
-          setFormError({ kind: "network", message: err.message });
-        } else if (err.kind === "rate_limited") {
-          setFormError({ kind: "rate_limited", message: err.message });
-        } else if (err.kind === "invalid_credentials" || err.kind === "validation") {
-          setFormError({ kind: "invalid", message: err.message });
-        } else {
-          setFormError({ kind: "server", message: err.message });
-        }
-      } else {
-        setFormError({
-          kind: "server",
-          message: "Something went wrong on our side. Please try again later.",
-        });
-      }
-    } finally {
-      isSubmittingRef.current = false;
-      setSubmitting(false);
-    }
+    const user = saveLocalSession({
+      role: activeRole,
+      identifier: identifier.trim(),
+    });
+    setLocalUserOverride(user);
+    setPassword("");
+    setFieldErrors({});
+
+    router.push(ROLE_REDIRECT_PATHS[activeRole]);
   };
 
-  const handleLogout = async () => {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      await logoutRequest();
-    } catch {
-      // Clear local UI state even if network is interrupted
-    } finally {
-      setCurrentUser(null);
-      setSessionState("guest");
-      setIdentifier("");
-      setPassword("");
-      setFieldErrors({});
-      setFormError(null);
-      setLoggingOut(false);
-    }
+  const handleLogout = () => {
+    clearLocalSession();
+    setLocalUserOverride(null);
+    setIdentifier("");
+    setPassword("");
+    setFieldErrors({});
+    setSubmitting(false);
+    isSubmittingRef.current = false;
   };
+
+  const currentRoleConfig = currentUser
+    ? ROLE_CONFIGS.find((item) => item.id === currentUser.role) ?? ROLE_CONFIGS[0]
+    : roleConfig;
 
   return (
     <section className="min-h-[calc(100vh-140px)] bg-mist py-6 sm:py-10 lg:py-0 lg:flex lg:items-stretch overflow-x-clip">
@@ -288,19 +249,12 @@ export function LoginView() {
                   RAYNOTT INTERNATIONAL SCHOOL
                 </p>
                 <p className="text-[12px] text-muted-foreground">
-                  Secure School Portal Sign-In
+                  School Portal Sign-In
                 </p>
               </div>
             </div>
 
-            {sessionState === "checking" ? (
-              <div className="py-12 flex flex-col items-center justify-center gap-3 text-center">
-                <Loader2Icon className="size-6 animate-spin text-primary" />
-                <p className="text-[14px] text-muted-foreground">
-                  Checking your session...
-                </p>
-              </div>
-            ) : sessionState === "authenticated" && currentUser ? (
+            {currentUser ? (
               <div className="flex flex-col gap-5 py-2">
                 <div className="rounded-[14px] border border-[#C6F0D6] bg-[#ECFDF3] p-5 flex items-start gap-3">
                   <CheckCircle2Icon className="size-5 text-[#15803D] shrink-0 mt-0.5" />
@@ -313,39 +267,32 @@ export function LoginView() {
                         {currentUser.role}
                       </Badge>
                       <span className="text-[13px] font-medium text-muted-foreground truncate">
-                        {displayIdentifier(currentUser)}
+                        {currentUser.identifier}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
-                  Your session is active and protected with an HTTP-only cookie. Role-specific dashboards will be connected in the next phase.
+                  Demo session saved locally in your browser. Continue to your section or log out to switch accounts.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-2.5">
-                  <Button asChild variant="outline" size="lg" className="flex-1 h-11">
-                    <Link href="/">Return home</Link>
+                  <Button asChild variant="accent" size="lg" className="flex-1 h-11">
+                    <Link href={ROLE_REDIRECT_PATHS[currentUser.role]}>
+                      <span>{currentRoleConfig.destinationLabel}</span>
+                      <ArrowRightIcon className="size-4" />
+                    </Link>
                   </Button>
                   <Button
                     type="button"
-                    variant="accent"
+                    variant="outline"
                     size="lg"
                     className="flex-1 h-11"
-                    disabled={loggingOut}
                     onClick={handleLogout}
                   >
-                    {loggingOut ? (
-                      <>
-                        <Loader2Icon className="size-4 animate-spin" />
-                        <span>Logging out...</span>
-                      </>
-                    ) : (
-                      <>
-                        <LogOutIcon className="size-4" />
-                        <span>Log out</span>
-                      </>
-                    )}
+                    <LogOutIcon className="size-4" />
+                    <span>Log out</span>
                   </Button>
                 </div>
               </div>
@@ -391,26 +338,6 @@ export function LoginView() {
                   })}
                 </div>
 
-                {/* Form Error Alert */}
-                {formError && (
-                  <div
-                    role="alert"
-                    className={cn(
-                      "mb-4 rounded-[11px] border px-3.5 py-3 flex items-start gap-2.5 text-[13.5px] leading-[1.5]",
-                      formError.kind === "network"
-                        ? "border-amber-300 bg-amber-50 text-amber-900"
-                        : "border-red-200 bg-red-50 text-[#991B1B]"
-                    )}
-                  >
-                    {formError.kind === "network" ? (
-                      <WifiOffIcon className="size-4 shrink-0 mt-0.5" />
-                    ) : (
-                      <AlertCircleIcon className="size-4 shrink-0 mt-0.5" />
-                    )}
-                    <span>{formError.message}</span>
-                  </div>
-                )}
-
                 <form onSubmit={handleSubmit} noValidate className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="login-identifier">
@@ -419,8 +346,8 @@ export function LoginView() {
                     <Input
                       id="login-identifier"
                       name="identifier"
-                      type={roleConfig.inputType}
-                      autoComplete={roleConfig.autoComplete}
+                      type="text"
+                      autoComplete="username"
                       value={identifier}
                       disabled={submitting}
                       onChange={(e) => {
@@ -431,7 +358,6 @@ export function LoginView() {
                             identifier: undefined,
                           }));
                         }
-                        if (formError) setFormError(null);
                       }}
                       placeholder={roleConfig.identifierPlaceholder}
                       aria-invalid={Boolean(fieldErrors.identifier)}
@@ -472,7 +398,6 @@ export function LoginView() {
                               password: undefined,
                             }));
                           }
-                          if (formError) setFormError(null);
                         }}
                         placeholder="Enter your password"
                         aria-invalid={Boolean(fieldErrors.password)}
@@ -528,7 +453,11 @@ export function LoginView() {
                   </Button>
                 </form>
 
-                <p className="mt-6 pt-5 border-t border-line text-center text-[13px] text-muted-foreground">
+                <p className="mt-4 text-center text-[12px] text-muted-foreground">
+                  Frontend demo mode: user details are stored locally in your browser (passwords are not stored).
+                </p>
+
+                <p className="mt-5 pt-5 border-t border-line text-center text-[13px] text-muted-foreground">
                   Need help?{" "}
                   <Link
                     href="/contact"
