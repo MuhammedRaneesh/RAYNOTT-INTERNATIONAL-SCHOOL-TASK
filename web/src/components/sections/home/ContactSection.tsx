@@ -12,7 +12,7 @@ const GOOGLE_MAPS_DIRECTIONS_URL =
 
 export function ContactSection() {
   return (
-    <section id="contact" className="py-16 lg:py-22 bg-white scroll-mt-28">
+    <section id="contact" className="py-11 lg:py-14 bg-white scroll-mt-28">
       <Container>
         <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark mb-10">
           Contact Information
@@ -62,7 +62,7 @@ export function ContactSection() {
                 <a href="tel:+918041238900" className="hover:text-primary transition-colors">
                   {SCHOOL_INFO.phone}
                 </a>
-                <span className="text-muted-foreground text-[14px]"> · Admissions: </span>
+                <span className="text-muted-foreground text-[14px]"> Â· Admissions: </span>
                 <a href="tel:+918041238910" className="hover:text-primary transition-colors">
                   {SCHOOL_INFO.admissionsPhone}
                 </a>

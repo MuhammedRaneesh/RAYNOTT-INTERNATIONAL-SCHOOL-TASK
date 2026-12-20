@@ -7,9 +7,9 @@ import { Button } from "@/components/ui/button";
 
 export function AcademicsHero() {
   return (
-    <section className="relative bg-gradient-to-b from-mist to-white pt-8 pb-14 lg:pt-10 lg:pb-16 border-b border-line/80 overflow-x-clip">
+    <section className="relative bg-gradient-to-b from-mist to-white pt-5 pb-10 lg:pt-6 lg:pb-12 border-b border-line/80 overflow-x-clip">
       <Container>
-        <nav aria-label="Breadcrumb" className="mb-7">
+        <nav aria-label="Breadcrumb" className="mb-4">
           <ol className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
             <li>
               <Link href="/" className="hover:text-primary transition-colors">
@@ -35,13 +35,13 @@ export function AcademicsHero() {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button asChild variant="accent" size="lg" className="h-11 px-6">
-                <Link href="#programmes">Explore Programmes</Link>
+                <Link href="/academics/pre-primary">Explore Programmes</Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-11 px-6">
-                <Link href="#academic-features">Academic Features</Link>
+                <Link href="/academics/curriculum">Academic Features</Link>
               </Button>
               <Link
-                href="#calendar"
+                href="/academics/calendar"
                 className="inline-flex items-center px-2 py-2.5 text-[14.5px] font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:text-dark transition-colors"
               >
                 Academic Calendar

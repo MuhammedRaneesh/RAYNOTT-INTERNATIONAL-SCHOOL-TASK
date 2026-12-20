@@ -15,7 +15,7 @@ const ARCH_HEIGHTS = [
 
 export function InfrastructureMosaic() {
   return (
-    <section id="infrastructure" className="py-16 lg:py-22 bg-white scroll-mt-28">
+    <section id="infrastructure" className="py-11 lg:py-14 bg-white scroll-mt-28">
       <Container>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl flex flex-col gap-2.5">

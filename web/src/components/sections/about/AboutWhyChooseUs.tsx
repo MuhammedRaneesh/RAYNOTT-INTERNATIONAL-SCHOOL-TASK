@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 
 export function AboutWhyChooseUs() {
   return (
-    <section id="why-choose-us" className="py-16 lg:py-24 bg-mist scroll-mt-36">
+    <section id="why-choose-us" className="py-11 lg:py-14 bg-mist scroll-mt-36">
       <Container>
         <div className="max-w-2xl mb-10 flex flex-col gap-2">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">

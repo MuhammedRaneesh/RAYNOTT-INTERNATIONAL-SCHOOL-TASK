@@ -21,7 +21,7 @@ const ICON_MAP = {
 
 export function WhyChooseUs() {
   return (
-    <section className="py-16 lg:py-22 bg-mist">
+    <section className="py-11 lg:py-14 bg-mist">
       <Container>
         <div className="max-w-2xl mb-10 flex flex-col gap-2.5">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">

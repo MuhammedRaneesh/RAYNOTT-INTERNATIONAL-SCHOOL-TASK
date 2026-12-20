@@ -10,11 +10,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 
 const GRADES = [
-  "Pre-Primary Education (Nursery – KG)",
-  "Primary Education (Grades 1 – 5)",
-  "Middle School (Grades 6 – 8)",
-  "Secondary Education (Grades 9 – 10)",
-  "Senior Secondary Education (Grades 11 – 12)",
+  "Pre-Primary Education (Nursery â€“ KG)",
+  "Primary Education (Grades 1 â€“ 5)",
+  "Middle School (Grades 6 â€“ 8)",
+  "Secondary Education (Grades 9 â€“ 10)",
+  "Senior Secondary Education (Grades 11 â€“ 12)",
 ];
 
 export function EnquirySection() {
@@ -38,7 +38,7 @@ export function EnquirySection() {
   };
 
   return (
-    <section id="enquiry" className="py-16 lg:py-22 bg-white scroll-mt-28">
+    <section id="enquiry" className="py-11 lg:py-14 bg-white scroll-mt-28">
       <Container>
         <div className="rounded-[20px] bg-primary text-white p-7 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
           <div className="lg:col-span-5 flex flex-col gap-5">

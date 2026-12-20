@@ -6,8 +6,8 @@ import { Container } from "@/components/ui/Container";
 export function VisionMissionValues() {
   return (
     <>
-      {/* Vision & Mission — Two-tone Architectural Split */}
-      <section className="py-16 lg:py-24 bg-mist">
+      {/* Vision & Mission â€” Two-tone Architectural Split */}
+      <section className="py-11 lg:py-14 bg-mist">
         <Container className="flex flex-col gap-16">
           <div className="grid grid-cols-1 md:grid-cols-2 rounded-[18px] overflow-hidden border border-line">
             <article
@@ -47,7 +47,7 @@ export function VisionMissionValues() {
             </article>
           </div>
 
-          {/* Core Values — Open hairline grid */}
+          {/* Core Values â€” Open hairline grid */}
           <div id="values" className="scroll-mt-36">
             <h2 className="font-display text-[30px] sm:text-[36px] font-bold leading-[1.1] tracking-[-0.025em] text-dark mb-8">
               Our Core Values
@@ -73,7 +73,7 @@ export function VisionMissionValues() {
       </section>
 
       {/* Our Philosophy */}
-      <section id="philosophy" className="py-16 lg:py-24 bg-white scroll-mt-36">
+      <section id="philosophy" className="py-11 lg:py-14 bg-white scroll-mt-36">
         <Container className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
           <div className="lg:col-span-5 flex flex-col gap-3">
             <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">

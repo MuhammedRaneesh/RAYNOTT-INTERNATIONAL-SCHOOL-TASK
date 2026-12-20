@@ -7,7 +7,7 @@ export function SpecialFeatures() {
   return (
     <section
       id="features"
-      className="py-16 lg:py-22 bg-primary text-white scroll-mt-28"
+      className="py-11 lg:py-14 bg-primary text-white scroll-mt-28"
     >
       <Container className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
         <div className="lg:col-span-4 flex flex-col gap-3">

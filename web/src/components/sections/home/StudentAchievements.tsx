@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 
 export function StudentAchievements() {
   return (
-    <section id="achievements" className="py-16 lg:py-22 bg-dark text-white scroll-mt-28">
+    <section id="achievements" className="py-11 lg:py-14 bg-dark text-white scroll-mt-28">
       <Container>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="max-w-xl flex flex-col gap-2">

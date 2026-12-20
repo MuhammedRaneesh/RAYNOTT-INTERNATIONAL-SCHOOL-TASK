@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CTABand } from "@/components/layout/CTABand";
 import { AcademicsHero } from "@/components/sections/academics/AcademicsHero";
+import { AcademicsNavStrip } from "@/components/sections/academics/AcademicsNavStrip";
 import { ProgrammeTabs } from "@/components/sections/academics/ProgrammeTabs";
 import { FeatureGrid } from "@/components/sections/academics/FeatureGrid";
 import { AcademicCalendarSection } from "@/components/sections/academics/AcademicCalendarSection";
@@ -15,6 +16,7 @@ export default function AcademicsPage() {
   return (
     <>
       <AcademicsHero />
+      <AcademicsNavStrip />
       <ProgrammeTabs />
       <FeatureGrid />
       <AcademicCalendarSection />
@@ -22,9 +24,9 @@ export default function AcademicsPage() {
         title="Begin Your Child's Journey with Us"
         description="Connect with our admissions team to explore grade placement, curriculum pathways, and campus visits."
         primaryLabel="Apply for Admission"
-        primaryHref="/#enquiry"
+        primaryHref="/admissions/apply"
         secondaryLabel="Enquire Now"
-        secondaryHref="/#contact"
+        secondaryHref="/contact"
       />
     </>
   );

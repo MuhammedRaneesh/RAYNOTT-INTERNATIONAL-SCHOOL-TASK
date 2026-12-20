@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export function LatestNews() {
   return (
-    <section id="news" className="py-16 lg:py-22 bg-mist scroll-mt-28">
+    <section id="news" className="py-11 lg:py-14 bg-mist scroll-mt-28">
       <Container>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">

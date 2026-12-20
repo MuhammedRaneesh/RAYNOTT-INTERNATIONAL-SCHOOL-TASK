@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import React, { useState } from "react";
 import { ArrowRightIcon, BookOpenIcon, CheckCircle2Icon, ClockIcon } from "lucide-react";
 import { ACADEMIC_PROGRAMMES, type AcademicProgramme } from "@/lib/academics-data";
 import { cn } from "@/lib/utils";
@@ -20,59 +21,21 @@ export function ProgrammeTabs() {
   const [activeId, setActiveId] = useState<string>(ACADEMIC_PROGRAMMES[0].id);
   const [syllabusOpen, setSyllabusOpen] = useState(false);
 
-  // Sync active tab with URL hash so Mega-Menu links open the exact stage directly
-  useEffect(() => {
-    const syncFromHash = () => {
-      const hash = window.location.hash.toLowerCase();
-      if (!hash) return;
-      const match = ACADEMIC_PROGRAMMES.find((p) =>
-        p.hashAliases.includes(hash)
-      );
-      if (match) {
-        setActiveId(match.id);
-        const section = document.getElementById("programmes");
-        if (section) {
-          requestAnimationFrame(() => {
-            section.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-        }
-      }
-    };
-
-    syncFromHash();
-    window.addEventListener("hashchange", syncFromHash);
-    return () => window.removeEventListener("hashchange", syncFromHash);
-  }, []);
-
   const current: AcademicProgramme =
     ACADEMIC_PROGRAMMES.find((p) => p.id === activeId) ?? ACADEMIC_PROGRAMMES[0];
 
-  const handleSelect = (id: string) => {
-    setActiveId(id);
-    window.history.replaceState(null, "", `#${id}`);
-  };
-
   return (
-    <section
-      id="programmes"
-      className="py-16 lg:py-24 bg-white scroll-mt-36"
-    >
-      {/* Invisible alias targets for direct hash links */}
-      {ACADEMIC_PROGRAMMES.map((prog) => (
-        <span key={prog.id} id={prog.id} className="sr-only" aria-hidden="true" />
-      ))}
-
+    <section className="py-11 lg:py-14 bg-white">
       <Container className="flex flex-col gap-9">
         <div className="flex flex-col gap-2.5 max-w-2xl">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">
             Our Academic Programmes
           </h2>
           <p className="text-[16px] leading-[1.65] text-muted-foreground">
-            Select a stage below to explore how our curriculum grows alongside every student from early curiosity to university readiness.
+            Select a stage below to preview how our curriculum grows alongside every student, or open its dedicated page for the full subject breakdown.
           </p>
         </div>
 
-        {/* 5 Stage Selector Tabs */}
         <div
           role="tablist"
           aria-label="Academic Programmes"
@@ -88,7 +51,7 @@ export function ProgrammeTabs() {
                 id={`tab-${prog.id}`}
                 aria-selected={isSelected}
                 aria-controls={`panel-${prog.id}`}
-                onClick={() => handleSelect(prog.id)}
+                onClick={() => setActiveId(prog.id)}
                 className={cn(
                   "px-4 py-3 rounded-btn border text-[13px] sm:text-[13.5px] font-bold text-center transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                   isSelected
@@ -102,7 +65,6 @@ export function ProgrammeTabs() {
           })}
         </div>
 
-        {/* Active Stage Panel */}
         <div
           role="tabpanel"
           id={`panel-${current.id}`}
@@ -141,7 +103,7 @@ export function ProgrammeTabs() {
               ))}
             </ul>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-line/80 mt-1">
+            <div className="flex flex-wrap items-center gap-3 pt-3 border-t border-line/80 mt-1">
               <Button
                 type="button"
                 variant="accent"
@@ -152,6 +114,9 @@ export function ProgrammeTabs() {
                 <span>View Syllabus</span>
                 <ArrowRightIcon className="size-4" />
               </Button>
+              <Button asChild variant="outline" size="lg" className="h-11 px-5">
+                <Link href={`/academics/${current.id}`}>Open Full Page</Link>
+              </Button>
               <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
                 <ClockIcon className="size-4 text-primary" />
                 {current.weeklyHours}
@@ -161,14 +126,13 @@ export function ProgrammeTabs() {
         </div>
       </Container>
 
-      {/* Syllabus Preview Dialog */}
       <Dialog open={syllabusOpen} onOpenChange={setSyllabusOpen}>
         <DialogContent className="max-w-lg top-[16%]">
           <DialogHeader>
             <div className="mb-1">
               <Badge variant="secondary">{current.stageRange}</Badge>
             </div>
-            <DialogTitle>{current.title} — Syllabus Overview</DialogTitle>
+            <DialogTitle>{current.title} â€” Syllabus Overview</DialogTitle>
             <DialogDescription>
               Core subjects and evaluation pattern for the current academic session.
             </DialogDescription>

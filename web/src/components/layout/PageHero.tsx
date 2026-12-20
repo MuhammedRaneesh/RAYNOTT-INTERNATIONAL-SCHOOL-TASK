@@ -33,7 +33,7 @@ export function PageHero({
         className="pointer-events-none hidden lg:block absolute right-10 -bottom-12 h-[230px] w-[180px] rounded-t-full bg-sky/35"
       />
 
-      <Container className="relative py-12 lg:py-16 flex flex-col gap-5">
+      <Container className="relative pt-5 pb-9 lg:pt-6 lg:pb-11 flex flex-col gap-3.5">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
             <li>

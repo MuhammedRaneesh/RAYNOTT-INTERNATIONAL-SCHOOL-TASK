@@ -1,6 +1,5 @@
 export interface AcademicProgramme {
   id: string;
-  hashAliases: string[];
   tabLabel: string;
   stageRange: string;
   title: string;
@@ -16,7 +15,6 @@ export interface AcademicProgramme {
 export const ACADEMIC_PROGRAMMES: AcademicProgramme[] = [
   {
     id: "pre-primary",
-    hashAliases: ["#pre-primary", "#preprimary"],
     tabLabel: "Pre-Primary Education",
     stageRange: "Nursery · LKG · UKG (Ages 3–6)",
     title: "Pre-Primary Education",
@@ -42,7 +40,6 @@ export const ACADEMIC_PROGRAMMES: AcademicProgramme[] = [
   },
   {
     id: "primary",
-    hashAliases: ["#primary"],
     tabLabel: "Primary Education",
     stageRange: "Grades I – V (Ages 6–11)",
     title: "Primary Education",
@@ -68,7 +65,6 @@ export const ACADEMIC_PROGRAMMES: AcademicProgramme[] = [
   },
   {
     id: "middle",
-    hashAliases: ["#middle", "#middle-school"],
     tabLabel: "Middle School",
     stageRange: "Grades VI – VIII (Ages 11–14)",
     title: "Middle School",
@@ -94,7 +90,6 @@ export const ACADEMIC_PROGRAMMES: AcademicProgramme[] = [
   },
   {
     id: "secondary",
-    hashAliases: ["#secondary"],
     tabLabel: "Secondary Education",
     stageRange: "Grades IX – X (Ages 14–16)",
     title: "Secondary Education",
@@ -121,7 +116,6 @@ export const ACADEMIC_PROGRAMMES: AcademicProgramme[] = [
   },
   {
     id: "senior-secondary",
-    hashAliases: ["#senior-secondary", "#senior"],
     tabLabel: "Senior Secondary Education",
     stageRange: "Grades XI – XII (Ages 16–18)",
     title: "Senior Secondary Education",

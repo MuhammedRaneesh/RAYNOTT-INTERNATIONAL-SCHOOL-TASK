@@ -1,7 +1,7 @@
 export const HERO_QUICK_LINKS = [
-  { label: "Online Admission Form", href: "#enquiry", icon: "file-pen" as const },
-  { label: "Admission Status Tracking", href: "/admissions#status", icon: "clipboard-check" as const },
-  { label: "Book a Campus Visit", href: "#contact", icon: "calendar" as const },
+  { label: "Online Admission Form", href: "/admissions/apply", icon: "file-pen" as const },
+  { label: "Admission Status Tracking", href: "/admissions/status", icon: "clipboard-check" as const },
+  { label: "Book a Campus Visit", href: "/contact", icon: "calendar" as const },
   { label: "Pay Fees", href: "/pay-fees", icon: "wallet" as const },
 ];
 
@@ -26,7 +26,7 @@ export const LEADERSHIP_MESSAGES = [
     image: "/images/chairman.jpg",
     quote:
       "Education is the foundation of a thoughtful society. At Raynott, we invest in inspiring spaces and dedicated mentors so every child thrives.",
-    href: "/about#chairman",
+    href: "/about/chairman",
   },
   {
     role: "Principal's Message",
@@ -35,7 +35,7 @@ export const LEADERSHIP_MESSAGES = [
     image: "/images/principal.jpg",
     quote:
       "Every classroom at Raynott is built around curiosity, kindness, and steady mentorship so students grow into confident global citizens.",
-    href: "/about#principal",
+    href: "/about/principal",
   },
 ];
 
@@ -79,7 +79,7 @@ export const ACADEMIC_PROGRAMMES = [
     grades: "Nursery – UKG",
     description: "Joyful sensory discovery and early literacy.",
     image: "/images/prog-preprimary.jpg",
-    href: "/academics#pre-primary",
+    href: "/academics/pre-primary",
   },
   {
     id: "primary",
@@ -87,7 +87,7 @@ export const ACADEMIC_PROGRAMMES = [
     grades: "Grades 1 – 5",
     description: "Foundational numeracy, languages, and inquiry.",
     image: "/images/welcome-library.jpg",
-    href: "/academics#primary",
+    href: "/academics/primary",
   },
   {
     id: "middle-school",
@@ -95,7 +95,7 @@ export const ACADEMIC_PROGRAMMES = [
     grades: "Grades 6 – 8",
     description: "Analytical science, coding, and humanities.",
     image: "/images/infra-stem-lab.jpg",
-    href: "/academics#middle",
+    href: "/academics/middle",
   },
   {
     id: "secondary",
@@ -103,7 +103,7 @@ export const ACADEMIC_PROGRAMMES = [
     grades: "Grades 9 – 10",
     description: "Rigorous board preparation and electives.",
     image: "/images/infra-library.jpg",
-    href: "/academics#secondary",
+    href: "/academics/secondary",
   },
   {
     id: "senior-secondary",
@@ -111,7 +111,7 @@ export const ACADEMIC_PROGRAMMES = [
     grades: "Grades 11 – 12",
     description: "Global university pathways and research.",
     image: "/images/prog-senior.jpg",
-    href: "/academics#senior-secondary",
+    href: "/academics/senior-secondary",
   },
 ];
 

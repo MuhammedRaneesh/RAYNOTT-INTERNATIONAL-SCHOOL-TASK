@@ -16,9 +16,9 @@ export function CTABand({
   title = "Begin Your Child's Journey at Raynott",
   description = "Admissions are open for 2026–27 across Nursery to Grade 12. Book a guided campus tour or submit an online application today.",
   primaryLabel = "Apply for Admission",
-  primaryHref = "/#enquiry",
+  primaryHref = "/admissions/apply",
   secondaryLabel = "Contact Admissions",
-  secondaryHref = "/#contact",
+  secondaryHref = "/contact",
 }: CTABandProps) {
   return (
     <section className="py-14 lg:py-16 bg-primary text-white">

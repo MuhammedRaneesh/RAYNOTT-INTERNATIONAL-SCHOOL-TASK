@@ -1,15 +1,34 @@
 export const ABOUT_JUMP_LINKS = [
-  { label: "Our History", href: "#history" },
-  { label: "Vision & Mission", href: "#vision" },
-  { label: "Core Values", href: "#values" },
-  { label: "Philosophy", href: "#philosophy" },
-  { label: "Chairman", href: "#chairman" },
-  { label: "Director", href: "#director" },
-  { label: "Principal", href: "#principal" },
-  { label: "Management", href: "#leadership" },
-  { label: "Achievements", href: "#achievements" },
-  { label: "Why Choose Us", href: "#why-choose-us" },
+  { label: "Overview", href: "/about" },
+  { label: "Our History", href: "/about/history" },
+  { label: "Vision", href: "/about/vision" },
+  { label: "Mission", href: "/about/mission" },
+  { label: "Core Values", href: "/about/values" },
+  { label: "Philosophy", href: "/about/philosophy" },
+  { label: "Chairman", href: "/about/chairman" },
+  { label: "Director", href: "/about/director" },
+  { label: "Principal", href: "/about/principal" },
+  { label: "Management", href: "/about/leadership" },
+  { label: "Achievements", href: "/about/achievements" },
+  { label: "Why Choose Us", href: "/about/why-choose-us" },
 ];
+
+export const ABOUT_SLUGS = [
+  "history",
+  "vision",
+  "mission",
+  "values",
+  "philosophy",
+  "chairman",
+  "director",
+  "principal",
+  "leadership",
+  "management",
+  "achievements",
+  "why-choose-us",
+] as const;
+
+export type AboutSlug = (typeof ABOUT_SLUGS)[number];
 
 export const HISTORY_TIMELINE = [
   {

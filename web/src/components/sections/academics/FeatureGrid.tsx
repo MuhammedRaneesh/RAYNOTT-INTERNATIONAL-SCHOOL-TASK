@@ -55,7 +55,7 @@ export function FeatureGrid() {
   return (
     <div id="academic-features" className="scroll-mt-36">
       {/* Intro Heading on Mist */}
-      <section className="pt-16 pb-10 lg:pt-20 lg:pb-12 bg-mist border-t border-line/70">
+      <section className="pt-10 pb-6 lg:pt-12 lg:pb-8 bg-mist border-t border-line/70">
         <Container className="max-w-2xl flex flex-col gap-2.5 ml-0 lg:mx-auto lg:max-w-[1440px]">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[42px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">
             Academic features
@@ -76,7 +76,7 @@ export function FeatureGrid() {
             key={group.id}
             id={group.id}
             className={cn(
-              "py-14 lg:py-20 scroll-mt-36 border-t border-line/60",
+              "py-10 lg:py-14 scroll-mt-36 border-t border-line/60",
               isSky ? "bg-sky/55" : isMist ? "bg-mist" : "bg-white"
             )}
           >

@@ -24,7 +24,7 @@ export function Hero() {
   return (
     <section
       id="home"
-      className="relative bg-gradient-to-b from-mist via-mist/40 to-white pt-10 pb-10 lg:pt-12 lg:pb-12 overflow-x-clip border-b border-line/70"
+      className="relative bg-gradient-to-b from-mist via-mist/40 to-white pt-6 pb-8 lg:pt-8 lg:pb-10 overflow-x-clip border-b border-line/70"
     >
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
@@ -47,13 +47,13 @@ export function Hero() {
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button asChild variant="accent" size="lg" className="h-11 px-6 text-[14.5px]">
-                <Link href="#enquiry">Apply for Admission</Link>
+                <Link href="/admissions/apply">Apply for Admission</Link>
               </Button>
               <Button asChild variant="outline" size="lg" className="h-11 px-6 text-[14.5px]">
-                <Link href="#welcome">Explore Our School</Link>
+                <Link href="/about">Explore Our School</Link>
               </Button>
               <Link
-                href="#enquiry"
+                href="/contact"
                 className="inline-flex items-center px-2 py-2.5 text-[14.5px] font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:text-dark hover:decoration-dark transition-colors"
               >
                 Enquire Now
@@ -111,7 +111,7 @@ export function Hero() {
 
               {/* Grounded Admission Open Link Card */}
               <Link
-                href="#enquiry"
+                href="/admissions/apply"
                 className="group absolute right-0 bottom-3 bg-white rounded-card border border-line shadow-[0_12px_28px_-12px_rgba(27,22,80,0.2)] pl-4 pr-2.5 py-2 flex items-center gap-3 hover:border-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="font-display text-[14.5px] font-bold text-dark">

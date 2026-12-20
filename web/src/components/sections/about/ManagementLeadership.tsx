@@ -4,7 +4,7 @@ import { Container } from "@/components/ui/Container";
 
 export function ManagementLeadership() {
   return (
-    <section id="leadership" className="py-16 lg:py-24 bg-white scroll-mt-36">
+    <section id="leadership" className="py-11 lg:py-14 bg-white scroll-mt-36">
       <Container className="flex flex-col gap-16">
         {/* Management Team */}
         <div id="management" className="scroll-mt-36">

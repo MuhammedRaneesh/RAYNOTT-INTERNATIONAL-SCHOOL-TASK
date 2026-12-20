@@ -12,7 +12,7 @@ const SCHOOL_METRICS = [
 
 export function Welcome() {
   return (
-    <section id="welcome" className="py-16 lg:py-22 bg-white scroll-mt-28">
+    <section id="welcome" className="py-11 lg:py-14 bg-white scroll-mt-28">
       <Container className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
         <div className="lg:col-span-5 flex justify-center lg:justify-start">
           <div className="relative w-full max-w-[350px]">
@@ -55,7 +55,7 @@ export function Welcome() {
           </dl>
 
           <Button asChild variant="accent" size="lg" className="h-11 px-6 mt-1">
-            <Link href="#about">About Us</Link>
+            <Link href="/about">About Us</Link>
           </Button>
         </div>
       </Container>

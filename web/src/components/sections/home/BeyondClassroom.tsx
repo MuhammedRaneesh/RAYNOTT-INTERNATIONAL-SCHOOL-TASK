@@ -7,7 +7,7 @@ export function BeyondClassroom() {
   const [featured, ...rest] = BEYOND_CLASSROOM;
 
   return (
-    <section id="beyond" className="py-16 lg:py-22 bg-mist scroll-mt-28">
+    <section id="beyond" className="py-11 lg:py-14 bg-mist scroll-mt-28">
       <Container>
         <div className="max-w-2xl mb-10 flex flex-col gap-2">
           <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark">

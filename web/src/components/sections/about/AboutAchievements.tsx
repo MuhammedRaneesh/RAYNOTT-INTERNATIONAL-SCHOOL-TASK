@@ -10,7 +10,7 @@ export function AboutAchievements() {
   return (
     <section
       id="achievements"
-      className="py-16 lg:py-24 bg-dark text-white scroll-mt-36"
+      className="py-11 lg:py-14 bg-dark text-white scroll-mt-36"
     >
       <Container className="flex flex-col gap-12">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">

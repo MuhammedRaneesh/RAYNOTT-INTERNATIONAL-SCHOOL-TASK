@@ -4,7 +4,7 @@ import { Container } from "@/components/ui/Container";
 
 export function ParentTestimonials() {
   return (
-    <section id="testimonials" className="py-16 lg:py-22 bg-mist scroll-mt-28">
+    <section id="testimonials" className="py-11 lg:py-14 bg-mist scroll-mt-28">
       <Container>
         <h2 className="font-display text-[30px] sm:text-[36px] lg:text-[40px] font-bold leading-[1.1] tracking-[-0.025em] text-dark mb-10">
           Parent Testimonials

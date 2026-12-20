@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 
 export function HistoryTimeline() {
   return (
-    <section id="history" className="py-16 lg:py-24 bg-white scroll-mt-36">
+    <section id="history" className="py-11 lg:py-14 bg-white scroll-mt-36">
       <Container className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
         {/* Left: Sticky Intro + Arch Campus Photo */}
         <div className="lg:col-span-5 flex flex-col gap-6">

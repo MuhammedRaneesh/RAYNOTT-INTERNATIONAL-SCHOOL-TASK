@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export function AcademicProgrammes() {
   return (
-    <section id="programmes" className="py-16 lg:py-22 bg-white scroll-mt-28">
+    <section id="programmes" className="py-11 lg:py-14 bg-white scroll-mt-28">
       <Container>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div className="max-w-xl flex flex-col gap-2">
