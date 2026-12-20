@@ -1,6 +1,8 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   BusIcon,
   CheckCircle2Icon,
@@ -22,18 +24,32 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ptmBookingSchema,
+  type PtmBookingFormValues,
+} from "./validation/parent-corner.validation";
 
 export function PtmAndTransport() {
-  const [parentName, setParentName] = useState("");
-  const [studentInfo, setStudentInfo] = useState("");
-  const [slot, setSlot] = useState(PTM_TIME_SLOTS[0]);
-  const [teacher, setTeacher] = useState("");
-  const [booked, setBooked] = useState(false);
+  const [bookedValues, setBookedValues] =
+    useState<PtmBookingFormValues | null>(null);
   const [busOpen, setBusOpen] = useState(false);
 
-  const handleBook = (e: React.FormEvent) => {
-    e.preventDefault();
-    setBooked(true);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<PtmBookingFormValues>({
+    resolver: zodResolver(ptmBookingSchema),
+    defaultValues: {
+      parentName: "",
+      studentInfo: "",
+      slot: PTM_TIME_SLOTS[0],
+      teacher: "",
+    },
+  });
+
+  const onSubmit = (values: PtmBookingFormValues) => {
+    setBookedValues(values);
   };
 
   return (
@@ -43,7 +59,6 @@ export function PtmAndTransport() {
     >
       <Container>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-9 items-start">
-          {/* PTM Dates & Booking Form */}
           <div className="lg:col-span-7 rounded-[18px] border border-line bg-white p-6 sm:p-8 flex flex-col gap-5">
             <div>
               <h2 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.12] tracking-[-0.025em] text-dark">
@@ -73,7 +88,7 @@ export function PtmAndTransport() {
               ))}
             </div>
 
-            {booked ? (
+            {bookedValues ? (
               <div className="rounded-card border border-[#C6F0D6] bg-[#ECFDF3] p-5 flex items-start gap-3">
                 <CheckCircle2Icon className="size-5 text-[#15803D] shrink-0 mt-0.5" />
                 <div>
@@ -81,50 +96,59 @@ export function PtmAndTransport() {
                     Meeting slot preview captured
                   </p>
                   <p className="mt-1 text-[13.5px] text-muted-foreground">
-                    Requested <strong className="text-dark">{slot}</strong> for{" "}
-                    <strong className="text-dark">{studentInfo || "student"}</strong>{" "}
-                    with <strong className="text-dark">{teacher || "teacher"}</strong>. Connect a booking API to send live SMS/email confirmations.
+                    Requested <strong className="text-dark">{bookedValues.slot}</strong> for{" "}
+                    <strong className="text-dark">{bookedValues.studentInfo}</strong>{" "}
+                    with <strong className="text-dark">{bookedValues.teacher}</strong>. Connect a booking API to send live SMS/email confirmations.
                   </p>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     className="mt-3"
-                    onClick={() => setBooked(false)}
+                    onClick={() => setBookedValues(null)}
                   >
                     Request another slot
                   </Button>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <form
+                onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                noValidate
+                className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1"
+              >
                 <div className="space-y-1.5">
                   <Label htmlFor="ptm-parent">Parent name</Label>
                   <Input
                     id="ptm-parent"
-                    required
-                    value={parentName}
-                    onChange={(e) => setParentName(e.target.value)}
                     placeholder="Full name"
+                    {...register("parentName")}
                   />
+                  {errors.parentName && (
+                    <p role="alert" className="text-[12.5px] text-destructive">
+                      {errors.parentName.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ptm-student">Student name &amp; class</Label>
                   <Input
                     id="ptm-student"
-                    required
-                    value={studentInfo}
-                    onChange={(e) => setStudentInfo(e.target.value)}
                     placeholder="e.g. Grade 5B"
+                    {...register("studentInfo")}
                   />
+                  {errors.studentInfo && (
+                    <p role="alert" className="text-[12.5px] text-destructive">
+                      {errors.studentInfo.message}
+                    </p>
+                  )}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="ptm-slot">Preferred time slot</Label>
                   <select
                     id="ptm-slot"
-                    value={slot}
-                    onChange={(e) => setSlot(e.target.value)}
                     className="flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-[14px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    {...register("slot")}
                   >
                     {PTM_TIME_SLOTS.map((item) => (
                       <option key={item} value={item}>
@@ -137,11 +161,14 @@ export function PtmAndTransport() {
                   <Label htmlFor="ptm-teacher">Teacher / Subject</Label>
                   <Input
                     id="ptm-teacher"
-                    required
-                    value={teacher}
-                    onChange={(e) => setTeacher(e.target.value)}
                     placeholder="Class teacher or subject"
+                    {...register("teacher")}
                   />
+                  {errors.teacher && (
+                    <p role="alert" className="text-[12.5px] text-destructive">
+                      {errors.teacher.message}
+                    </p>
+                  )}
                 </div>
                 <div className="sm:col-span-2 pt-1">
                   <Button type="submit" variant="default" size="lg" className="h-11 px-6">
@@ -152,7 +179,6 @@ export function PtmAndTransport() {
             )}
           </div>
 
-          {/* Transport & Bus Tracking */}
           <div className="lg:col-span-5 rounded-[18px] border border-line bg-white p-6 sm:p-8 flex flex-col gap-5">
             <div className="flex items-start gap-3.5">
               <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-[12px] bg-[#FFF3E6] text-[#9A4700]">

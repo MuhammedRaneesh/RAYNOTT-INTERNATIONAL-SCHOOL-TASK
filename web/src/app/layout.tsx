@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import "./globals.css";
+import { QueryProvider } from "@/components/providers/QueryProvider";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 
 const bricolage = Bricolage_Grotesque({
@@ -37,7 +38,9 @@ export default function RootLayout({
         >
           Skip to main content
         </a>
-        <SiteChrome>{children}</SiteChrome>
+        <QueryProvider>
+          <SiteChrome>{children}</SiteChrome>
+        </QueryProvider>
       </body>
     </html>
   );

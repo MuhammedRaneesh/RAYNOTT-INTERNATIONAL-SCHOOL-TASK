@@ -223,7 +223,7 @@ export const ADMISSION_FAQS = [
   {
     question: "How can I check my application status?",
     answer:
-      "Once backend tracking is connected, you can visit the Track Application Status page and enter your application reference number along with your registered phone number or email.",
+      "Visit the Track Application Status page and enter your application reference number along with your registered phone number or email.",
   },
   {
     question: "Is there an admission assessment?",

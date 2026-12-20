@@ -53,7 +53,7 @@ export function Hero() {
                 <Link href="/about">Explore Our School</Link>
               </Button>
               <Link
-                href="/contact"
+                href="#enquiry"
                 className="inline-flex items-center px-2 py-2.5 text-[14.5px] font-bold text-primary underline decoration-primary/40 underline-offset-4 hover:text-dark hover:decoration-dark transition-colors"
               >
                 Enquire Now

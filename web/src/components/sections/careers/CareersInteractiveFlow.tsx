@@ -1,6 +1,9 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import {
   CheckCircle2Icon,
   FileUpIcon,
@@ -18,34 +21,40 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { HiringProcess } from "@/components/sections/careers/HiringProcess";
 import { cn } from "@/lib/utils";
+import {
+  careerApplicationSchema,
+  type CareerApplicationFormValues,
+} from "./validation/careers.validation";
 
 const MAX_RESUME_BYTES = 5 * 1024 * 1024;
 const ALLOWED_EXT = /\.(pdf|doc|docx)$/i;
 
 export function CareersInteractiveFlow() {
   const [department, setDepartment] = useState<JobDepartment>("All");
-  const [selectedPosition, setSelectedPosition] = useState(
-    OPEN_POSITIONS[0].title
-  );
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [qualification, setQualification] = useState("");
-  const [experience, setExperience] = useState("");
-  const [coverNote, setCoverNote] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const [staffLoginOpen, setStaffLoginOpen] = useState(false);
+  const [submittedValues, setSubmittedValues] =
+    useState<CareerApplicationFormValues | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<CareerApplicationFormValues>({
+    resolver: zodResolver(careerApplicationSchema),
+    defaultValues: {
+      name: "",
+      phone: "",
+      email: "",
+      position: OPEN_POSITIONS[0].title,
+      qualification: "",
+      experience: "",
+      coverNote: "",
+    },
+  });
 
   const visiblePositions =
     department === "All"
@@ -53,8 +62,8 @@ export function CareersInteractiveFlow() {
       : OPEN_POSITIONS.filter((role) => role.department === department);
 
   const handleChooseRole = (roleTitle: string) => {
-    setSelectedPosition(roleTitle);
-    setSubmitted(false);
+    setValue("position", roleTitle, { shouldValidate: true });
+    setSubmittedValues(null);
     const el = document.getElementById("apply-form");
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -83,14 +92,12 @@ export function CareersInteractiveFlow() {
     setResumeFile(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitted(true);
+  const onSubmit = (values: CareerApplicationFormValues) => {
+    setSubmittedValues(values);
   };
 
   return (
     <>
-      {/* Open Positions */}
       <section
         id="open-positions"
         className="bg-mist border-b border-line py-11 lg:py-14 scroll-mt-32"
@@ -185,17 +192,14 @@ export function CareersInteractiveFlow() {
         </Container>
       </section>
 
-      {/* Hiring Process (clean server-rendered visual block) */}
       <HiringProcess />
 
-      {/* Application Form + Benefits & Staff Login */}
       <section
         id="apply-form"
         className="bg-mist py-11 lg:py-14 scroll-mt-32"
       >
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
-            {/* Application Form */}
             <div className="lg:col-span-8 rounded-[18px] border border-line bg-white p-6 sm:p-8 flex flex-col gap-5">
               <div>
                 <h2 className="font-display text-[28px] sm:text-[34px] font-bold leading-[1.12] tracking-[-0.025em] text-dark">
@@ -206,68 +210,76 @@ export function CareersInteractiveFlow() {
                 </p>
               </div>
 
-              {submitted ? (
+              {submittedValues ? (
                 <div className="rounded-card border border-[#C6F0D6] bg-[#ECFDF3] p-6 flex items-start gap-3">
                   <CheckCircle2Icon className="size-5 text-[#15803D] shrink-0 mt-0.5" />
                   <div>
                     <p className="font-display text-[18px] font-bold text-dark">
-                      Application preview captured for {selectedPosition}
+                      Application preview captured for {submittedValues.position}
                     </p>
                     <p className="mt-1 text-[14px] text-muted-foreground max-w-[54ch]">
-                      Thank you{name ? `, ${name}` : ""}. This frontend preview did not transmit data or upload a file — connect your HR backend endpoint to accept live applications.
+                      Thank you, {submittedValues.name}. This frontend preview did not transmit data or upload a file — connect your HR backend endpoint to accept live applications.
                     </p>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
                       className="mt-4"
-                      onClick={() => setSubmitted(false)}
+                      onClick={() => setSubmittedValues(null)}
                     >
                       Edit or submit another role
                     </Button>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <form
+                  onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                  noValidate
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-4"
+                >
                   <div className="space-y-1.5">
                     <Label htmlFor="app-name">Name</Label>
-                    <Input
-                      id="app-name"
-                      required
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder="Full name"
-                    />
+                    <Input id="app-name" placeholder="Full name" {...register("name")} />
+                    {errors.name && (
+                      <p role="alert" className="text-[12.5px] text-destructive">
+                        {errors.name.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="app-phone">Phone</Label>
                     <Input
                       id="app-phone"
                       type="tel"
-                      required
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
                       placeholder="+91 98000 00000"
+                      {...register("phone")}
                     />
+                    {errors.phone && (
+                      <p role="alert" className="text-[12.5px] text-destructive">
+                        {errors.phone.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="app-email">Email</Label>
                     <Input
                       id="app-email"
                       type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
+                      {...register("email")}
                     />
+                    {errors.email && (
+                      <p role="alert" className="text-[12.5px] text-destructive">
+                        {errors.email.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="app-position">Position</Label>
                     <select
                       id="app-position"
-                      value={selectedPosition}
-                      onChange={(e) => setSelectedPosition(e.target.value)}
                       className="flex h-10 w-full rounded-[10px] border border-input bg-background px-3 py-2 text-[14px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      {...register("position")}
                     >
                       {OPEN_POSITIONS.map((role) => (
                         <option key={role.id} value={role.title}>
@@ -280,11 +292,14 @@ export function CareersInteractiveFlow() {
                     <Label htmlFor="app-qual">Qualification</Label>
                     <Input
                       id="app-qual"
-                      required
-                      value={qualification}
-                      onChange={(e) => setQualification(e.target.value)}
                       placeholder="e.g. M.Sc., B.Ed."
+                      {...register("qualification")}
                     />
+                    {errors.qualification && (
+                      <p role="alert" className="text-[12.5px] text-destructive">
+                        {errors.qualification.message}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="app-exp">Years of experience</Label>
@@ -292,11 +307,14 @@ export function CareersInteractiveFlow() {
                       id="app-exp"
                       type="number"
                       min="0"
-                      required
-                      value={experience}
-                      onChange={(e) => setExperience(e.target.value)}
                       placeholder="e.g. 4"
+                      {...register("experience")}
                     />
+                    {errors.experience && (
+                      <p role="alert" className="text-[12.5px] text-destructive">
+                        {errors.experience.message}
+                      </p>
+                    )}
                   </div>
 
                   <div className="sm:col-span-2 space-y-1.5">
@@ -351,9 +369,8 @@ export function CareersInteractiveFlow() {
                     <Textarea
                       id="app-cover"
                       rows={3}
-                      value={coverNote}
-                      onChange={(e) => setCoverNote(e.target.value)}
                       placeholder="Tell us about your teaching philosophy or experience..."
+                      {...register("coverNote")}
                     />
                   </div>
 
@@ -366,7 +383,6 @@ export function CareersInteractiveFlow() {
               )}
             </div>
 
-            {/* Sidebar: Benefits & Staff Login */}
             <aside className="lg:col-span-4 flex flex-col gap-5 lg:sticky lg:top-[122px]">
               <div className="rounded-[18px] border border-[#B8D5FA] bg-sky p-6 flex flex-col gap-3.5">
                 <h2 className="font-display text-[20px] font-bold text-dark">
@@ -396,43 +412,17 @@ export function CareersInteractiveFlow() {
                   Access the faculty portal for payroll, leave requests, and lesson planners.
                 </p>
                 <Button
-                  type="button"
+                  asChild
                   variant="outline"
                   className="mt-1 border-white/25 bg-white text-dark hover:bg-mist hover:text-dark"
-                  onClick={() => setStaffLoginOpen(true)}
                 >
-                  Staff login
+                  <Link href="/login?role=staff">Staff login</Link>
                 </Button>
               </div>
             </aside>
           </div>
         </Container>
       </section>
-
-      <Dialog open={staffLoginOpen} onOpenChange={setStaffLoginOpen}>
-        <DialogContent className="sm:max-w-[420px]">
-          <DialogHeader>
-            <DialogTitle className="font-display text-[20px] text-dark">
-              Staff Portal Login
-            </DialogTitle>
-            <DialogDescription>
-              Faculty ERP access preview
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-[14px] leading-[1.6] text-muted-foreground">
-            Connect your school ERP authentication endpoint to enable staff sign-in for payroll, leave management, and lesson planners.
-          </p>
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setStaffLoginOpen(false)}
-            >
-              Close
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }

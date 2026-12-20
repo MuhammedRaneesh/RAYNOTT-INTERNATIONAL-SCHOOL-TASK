@@ -132,7 +132,7 @@ export function ProgrammeTabs() {
             <div className="mb-1">
               <Badge variant="secondary">{current.stageRange}</Badge>
             </div>
-            <DialogTitle>{current.title} â€” Syllabus Overview</DialogTitle>
+            <DialogTitle>{current.title} — Syllabus Overview</DialogTitle>
             <DialogDescription>
               Core subjects and evaluation pattern for the current academic session.
             </DialogDescription>

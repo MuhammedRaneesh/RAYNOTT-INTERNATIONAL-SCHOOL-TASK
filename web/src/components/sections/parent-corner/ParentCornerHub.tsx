@@ -83,24 +83,17 @@ export function ParentCornerHub() {
 
           {/* 5 Quick Actions Row */}
           <div className="mt-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-            <button
-              type="button"
-              onClick={() =>
-                setPreview({
-                  title: "Parent Portal Login",
-                  subtitle: "ERP integration preview",
-                  body: "Connect your school ERP authentication endpoint to enable parent sign-in, attendance tracking, diaries, and report cards.",
-                })
-              }
-              className="group rounded-card border border-line bg-white p-4 sm:p-5 text-left flex flex-col gap-3 transition-colors hover:border-primary/50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <Link
+              href="/dashboard/parent"
+              className="group rounded-card border border-line bg-white p-4 sm:p-5 text-left flex flex-col gap-3 transition-colors hover:border-primary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="inline-flex size-10 items-center justify-center rounded-[10px] bg-mist text-primary">
                 <LogInIcon className="size-5" />
               </span>
               <span className="font-display text-[16px] font-bold text-dark leading-snug">
-                Parent login
+                Parent dashboard
               </span>
-            </button>
+            </Link>
 
             <a
               href="#fee-payment"

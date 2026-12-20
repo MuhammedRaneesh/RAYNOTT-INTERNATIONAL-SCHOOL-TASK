@@ -52,7 +52,7 @@ export function Footer() {
               size="sm"
               className="focus-visible:ring-white focus-visible:ring-offset-dark"
             >
-              <Link href="/admissions/apply">Enquire Now</Link>
+              <Link href="/#enquiry">Enquire Now</Link>
             </Button>
             <Button
               asChild

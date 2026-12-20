@@ -145,7 +145,7 @@ export default async function AcademicsSubPage({
                     <Link href="/admissions/apply">Apply for this Stage</Link>
                   </Button>
                   <Button asChild variant="outline" size="lg" className="h-11 px-6">
-                    <Link href="/contact">Book a Campus Visit</Link>
+                    <Link href="/admissions/visit">Book a Campus Visit</Link>
                   </Button>
                 </div>
               </div>

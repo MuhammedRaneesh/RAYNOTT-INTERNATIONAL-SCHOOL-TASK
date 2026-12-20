@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { ContactCards } from "@/components/sections/contact/ContactCards";
 import { ContactFormSection } from "@/components/sections/contact/ContactFormSection";
 import { CampusMapAndDirections } from "@/components/sections/contact/CampusMapAndDirections";
-import { CampusVisitSection } from "@/components/sections/contact/CampusVisitSection";
 
 export const metadata: Metadata = {
   title: "Contact Us | Raynott International School",
@@ -16,7 +15,6 @@ export default function ContactPage() {
       <ContactCards />
       <ContactFormSection />
       <CampusMapAndDirections />
-      <CampusVisitSection />
     </>
   );
 }

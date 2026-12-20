@@ -26,7 +26,7 @@ export default function AcademicsPage() {
         primaryLabel="Apply for Admission"
         primaryHref="/admissions/apply"
         secondaryLabel="Enquire Now"
-        secondaryHref="/contact"
+        secondaryHref="/#enquiry"
       />
     </>
   );

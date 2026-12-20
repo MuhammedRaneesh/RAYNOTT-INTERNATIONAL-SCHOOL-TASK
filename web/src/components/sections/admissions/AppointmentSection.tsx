@@ -1,48 +1,64 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useState } from "react";
-import { AlertCircleIcon, ClockIcon, Loader2Icon } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { AlertCircleIcon, CheckCircle2Icon, ClockIcon, Loader2Icon } from "lucide-react";
 import { APPOINTMENT_PURPOSES } from "@/lib/admissions-data";
-import { submitAppointmentRequest } from "@/lib/admissions-api";
 import { Container } from "@/components/ui/Container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  extractAdmissionApiError,
+  useSubmitAppointmentMutation,
+} from "./hooks/useAdmissions";
+import {
+  appointmentSchema,
+  type AppointmentFormValues,
+} from "./validation/admissions.validation";
 
 export function AppointmentSection() {
-  const [form, setForm] = useState({
-    parentName: "",
-    contactNumber: "",
-    email: "",
-    purpose: APPOINTMENT_PURPOSES[0],
-    preferredDate: "",
-    preferredTime: "",
-    message: "",
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
+    null
+  );
+  const appointmentMutation = useSubmitAppointmentMutation();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<AppointmentFormValues>({
+    resolver: zodResolver(appointmentSchema),
+    defaultValues: {
+      parentName: "",
+      contactNumber: "",
+      email: "",
+      purpose: APPOINTMENT_PURPOSES[0],
+      preferredDate: "",
+      preferredTime: "",
+      message: "",
+    },
   });
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) => {
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-    if (error) setError(null);
-    if (notice) setNotice(null);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form.parentName.trim() || !form.contactNumber.trim() || !form.preferredDate) {
-      setError("Enter parent name, contact number, and a preferred date.");
-      return;
+  const onSubmit = async (values: AppointmentFormValues) => {
+    setResult(null);
+    try {
+      const res = await appointmentMutation.mutateAsync(values);
+      setResult({ ok: true, message: res.message });
+      reset();
+    } catch (error) {
+      const parsed = extractAdmissionApiError(error);
+      if (parsed.fieldErrors) {
+        for (const [key, msg] of Object.entries(parsed.fieldErrors)) {
+          setError(key as keyof AppointmentFormValues, { message: msg });
+        }
+      }
+      setResult({ ok: false, message: parsed.message });
     }
-    setSubmitting(true);
-    setError(null);
-    const res = await submitAppointmentRequest(form);
-    setSubmitting(false);
-    setNotice(res.message);
   };
 
   return (
@@ -64,37 +80,85 @@ export function AppointmentSection() {
         </div>
 
         <form
-          onSubmit={handleSubmit}
+          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
           noValidate
           className="lg:col-span-7 rounded-[18px] border border-line bg-mist/60 p-6 sm:p-8 grid grid-cols-1 sm:grid-cols-2 gap-4"
         >
-          {error && (
-            <div role="alert" className="sm:col-span-2 rounded-btn border border-destructive/30 bg-red-50 px-4 py-3 text-[13.5px] font-medium text-destructive">
-              {error}
-            </div>
-          )}
-          {notice && (
-            <div role="status" className="sm:col-span-2 rounded-btn border border-amber-300 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-950 flex items-start gap-2.5">
-              <AlertCircleIcon className="size-4.5 shrink-0 mt-0.5 text-amber-700" />
-              <span>{notice}</span>
+          {result && (
+            <div
+              role="status"
+              className={
+                result.ok
+                  ? "sm:col-span-2 rounded-btn border border-[#C6F0D6] bg-[#ECFDF3] px-4 py-3 text-[13.5px] text-dark flex items-start gap-2.5"
+                  : "sm:col-span-2 rounded-btn border border-destructive/30 bg-red-50 px-4 py-3 text-[13.5px] text-destructive flex items-start gap-2.5"
+              }
+            >
+              {result.ok ? (
+                <CheckCircle2Icon className="size-4.5 shrink-0 mt-0.5 text-[#15803D]" />
+              ) : (
+                <AlertCircleIcon className="size-4.5 shrink-0 mt-0.5 text-destructive" />
+              )}
+              <span>{result.message}</span>
             </div>
           )}
 
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-name">Parent Name *</Label>
-            <Input id="appt-name" name="parentName" value={form.parentName} onChange={handleChange} placeholder="Enter parent name" required className="bg-white" />
+            <Input
+              id="appt-name"
+              placeholder="Enter parent name"
+              className="bg-white"
+              {...register("parentName", {
+                onChange: () => result && setResult(null),
+              })}
+            />
+            {errors.parentName && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.parentName.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-phone">Contact Number *</Label>
-            <Input id="appt-phone" name="contactNumber" type="tel" value={form.contactNumber} onChange={handleChange} placeholder="+91 98000 00000" required className="bg-white" />
+            <Input
+              id="appt-phone"
+              type="tel"
+              placeholder="+91 98000 00000"
+              className="bg-white"
+              {...register("contactNumber", {
+                onChange: () => result && setResult(null),
+              })}
+            />
+            {errors.contactNumber && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.contactNumber.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-email">Email</Label>
-            <Input id="appt-email" name="email" type="email" value={form.email} onChange={handleChange} placeholder="parent@email.com" className="bg-white" />
+            <Input
+              id="appt-email"
+              type="email"
+              placeholder="parent@email.com"
+              className="bg-white"
+              {...register("email", {
+                onChange: () => result && setResult(null),
+              })}
+            />
+            {errors.email && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.email.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-purpose">Appointment Purpose</Label>
-            <select id="appt-purpose" name="purpose" value={form.purpose} onChange={handleChange} className="flex h-10 w-full rounded-btn border border-input bg-white px-3 py-2 text-[14px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20">
+            <select
+              id="appt-purpose"
+              className="flex h-10 w-full rounded-btn border border-input bg-white px-3 py-2 text-[14px] text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+              {...register("purpose")}
+            >
               {APPOINTMENT_PURPOSES.map((p) => (
                 <option key={p} value={p}>{p}</option>
               ))}
@@ -102,19 +166,49 @@ export function AppointmentSection() {
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-date">Preferred Date *</Label>
-            <Input id="appt-date" name="preferredDate" type="date" value={form.preferredDate} onChange={handleChange} required className="bg-white" />
+            <Input
+              id="appt-date"
+              type="date"
+              className="bg-white"
+              {...register("preferredDate", {
+                onChange: () => result && setResult(null),
+              })}
+            />
+            {errors.preferredDate && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.preferredDate.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="appt-time">Preferred Time</Label>
-            <Input id="appt-time" name="preferredTime" type="time" value={form.preferredTime} onChange={handleChange} className="bg-white" />
+            <Input id="appt-time" type="time" className="bg-white" {...register("preferredTime")} />
+            {errors.preferredTime && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.preferredTime.message}
+              </p>
+            )}
           </div>
           <div className="sm:col-span-2 flex flex-col gap-1.5">
             <Label htmlFor="appt-msg">Message</Label>
-            <Textarea id="appt-msg" name="message" value={form.message} onChange={handleChange} placeholder="Any topics you would like us to prepare for..." className="bg-white" />
+            <Textarea
+              id="appt-msg"
+              placeholder="Any topics you would like us to prepare for..."
+              className="bg-white"
+              {...register("message")}
+            />
           </div>
           <div className="sm:col-span-2 pt-1">
-            <Button type="submit" variant="accent" size="lg" disabled={submitting} className="h-11 px-6">
-              {submitting && <Loader2Icon className="size-4 animate-spin" />}
+            <Button
+              type="submit"
+              variant="accent"
+              size="lg"
+              disabled={appointmentMutation.isPending}
+              className="h-11 px-6"
+            >
+              {appointmentMutation.isPending && (
+                <Loader2Icon className="size-4 animate-spin" />
+              )}
               <span>Request Appointment</span>
             </Button>
           </div>

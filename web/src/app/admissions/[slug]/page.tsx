@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ADMISSIONS_SLUGS, type AdmissionsSlug } from "@/lib/admissions-data";
+import { Container } from "@/components/ui/Container";
 import { PageHero } from "@/components/layout/PageHero";
 import { AdmissionsNavStrip } from "@/components/sections/admissions/AdmissionsNavStrip";
 import { AdmissionProcedure } from "@/components/sections/admissions/AdmissionProcedure";
@@ -98,29 +100,69 @@ export async function generateMetadata({
   };
 }
 
-export default async function AdmissionsSubPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+async function resolveSlug(params: Promise<{ slug: string }>): Promise<AdmissionsSlug> {
   const { slug } = await params;
   if (!ADMISSIONS_SLUGS.includes(slug as AdmissionsSlug)) {
     notFound();
   }
-  const typedSlug = slug as AdmissionsSlug;
+  return slug as AdmissionsSlug;
+}
+
+function AdmissionsHeroSkeleton() {
+  return (
+    <section className="relative bg-mist border-b border-line overflow-hidden" aria-hidden="true">
+      <Container className="relative pt-5 pb-9 lg:pt-6 lg:pb-11 flex flex-col gap-3.5">
+        <div className="h-5 w-48 rounded bg-line/70 animate-pulse" />
+        <div className="max-w-3xl flex flex-col gap-3.5">
+          <div className="h-12 w-3/4 max-w-md rounded bg-line/70 animate-pulse" />
+          <div className="h-6 w-full max-w-xl rounded bg-line/60 animate-pulse" />
+        </div>
+      </Container>
+    </section>
+  );
+}
+
+function AdmissionsContentSkeleton() {
+  return (
+    <div className="min-h-[55vh] py-11 lg:py-14 bg-white" aria-hidden="true">
+      <Container className="flex flex-col gap-5">
+        <div className="h-9 w-72 rounded bg-mist animate-pulse" />
+        <div className="h-5 w-full max-w-2xl rounded bg-mist animate-pulse" />
+        <div className="h-56 w-full rounded-[18px] bg-mist border border-line animate-pulse" />
+      </Container>
+    </div>
+  );
+}
+
+async function AdmissionsSubPageHero({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const typedSlug = await resolveSlug(params);
   const meta = META[typedSlug];
 
   return (
+    <PageHero
+      title={meta.title}
+      description={meta.description}
+      breadcrumbs={[
+        { label: "Admissions", href: "/admissions" },
+        { label: meta.title },
+      ]}
+    />
+  );
+}
+
+async function AdmissionsSubPageContent({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const typedSlug = await resolveSlug(params);
+
+  return (
     <>
-      <PageHero
-        title={meta.title}
-        description={meta.description}
-        breadcrumbs={[
-          { label: "Admissions", href: "/admissions" },
-          { label: meta.title },
-        ]}
-      />
-      <AdmissionsNavStrip />
       <div className="min-h-[55vh]">
         {typedSlug === "procedure" && <AdmissionProcedure />}
         {typedSlug === "eligibility" && <EligibilityCriteria />}
@@ -136,6 +178,24 @@ export default async function AdmissionsSubPage({
         {typedSlug === "helpdesk" && <AdmissionHelpdesk />}
       </div>
       {typedSlug !== "helpdesk" && <CTABand />}
+    </>
+  );
+}
+
+export default function AdmissionsSubPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  return (
+    <>
+      <Suspense fallback={<AdmissionsHeroSkeleton />}>
+        <AdmissionsSubPageHero params={params} />
+      </Suspense>
+      <AdmissionsNavStrip />
+      <Suspense fallback={<AdmissionsContentSkeleton />}>
+        <AdmissionsSubPageContent params={params} />
+      </Suspense>
     </>
   );
 }

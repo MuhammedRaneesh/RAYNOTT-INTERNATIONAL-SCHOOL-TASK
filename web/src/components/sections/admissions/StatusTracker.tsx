@@ -1,69 +1,85 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import React, { useState } from "react";
+import { useForm } from "react-hook-form";
 import { AlertCircleIcon, Loader2Icon, SearchIcon } from "lucide-react";
-import {
-  APPLICATION_STATUS_STATES,
-  type ApplicationStatusKey,
-} from "@/lib/admissions-data";
-import { lookupAdmissionStatus } from "@/lib/admissions-api";
+import { APPLICATION_STATUS_STATES } from "@/lib/admissions-data";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import type { StatusLookupRecord } from "./api/admissions.api";
+import {
+  extractAdmissionApiError,
+  useLookupStatusMutation,
+} from "./hooks/useAdmissions";
+import {
+  statusLookupSchema,
+  type StatusLookupFormValues,
+} from "./validation/admissions.validation";
 
 export function StatusTracker() {
-  const [referenceNumber, setReferenceNumber] = useState("");
-  const [contact, setContact] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [lookupMessage, setLookupMessage] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [previewState, setPreviewState] =
-    useState<ApplicationStatusKey>("under-review");
+  const [lookupResult, setLookupResult] = useState<{
+    found: boolean;
+    message: string;
+    record?: StatusLookupRecord;
+  } | null>(null);
+  const statusMutation = useLookupStatusMutation();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!referenceNumber.trim() || !contact.trim()) {
-      setError(
-        "Enter your application reference number and registered mobile number or email."
-      );
-      return;
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<StatusLookupFormValues>({
+    resolver: zodResolver(statusLookupSchema),
+    defaultValues: { referenceNumber: "", contact: "" },
+  });
+
+  const onSubmit = async (values: StatusLookupFormValues) => {
+    setLookupResult(null);
+    try {
+      const res = await statusMutation.mutateAsync(values);
+      setLookupResult({
+        found: Boolean(res.data?.found),
+        message: res.message,
+        record: res.data?.record,
+      });
+    } catch (error) {
+      const parsed = extractAdmissionApiError(error);
+      if (parsed.fieldErrors) {
+        for (const [key, msg] of Object.entries(parsed.fieldErrors)) {
+          setError(key as keyof StatusLookupFormValues, { message: msg });
+        }
+      }
+      setLookupResult({
+        found: false,
+        message: parsed.message,
+      });
     }
-    setError(null);
-    setLoading(true);
-    const res = await lookupAdmissionStatus(referenceNumber, contact);
-    setLoading(false);
-    setLookupMessage(res.message);
   };
 
-  const activePreview =
-    APPLICATION_STATUS_STATES.find((s) => s.key === previewState) ??
-    APPLICATION_STATUS_STATES[0];
+  const activeRecord = lookupResult?.found ? lookupResult.record : undefined;
+  const activeStatusMeta = activeRecord
+    ? APPLICATION_STATUS_STATES.find((s) => s.key === activeRecord.status) ??
+      APPLICATION_STATUS_STATES[0]
+    : undefined;
 
   return (
-    <div className="flex flex-col gap-10">
-      {/* Real Lookup Form */}
+    <div className="flex flex-col gap-8">
       <form
-        onSubmit={handleSubmit}
+        onSubmit={(e) => void handleSubmit(onSubmit)(e)}
         noValidate
         className="rounded-[18px] border border-line bg-white p-6 sm:p-8 flex flex-col gap-5 max-w-3xl"
       >
-        {error && (
-          <div
-            role="alert"
-            className="rounded-btn border border-destructive/30 bg-red-50 px-4 py-3 text-[13.5px] font-medium text-destructive"
-          >
-            {error}
-          </div>
-        )}
-        {lookupMessage && (
+        {lookupResult && !lookupResult.found && (
           <div
             role="status"
             className="rounded-btn border border-amber-300 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-950 flex items-start gap-2.5"
           >
             <AlertCircleIcon className="size-4.5 shrink-0 mt-0.5 text-amber-700" />
-            <span>{lookupMessage}</span>
+            <span>{lookupResult.message}</span>
           </div>
         )}
 
@@ -72,13 +88,16 @@ export function StatusTracker() {
             <Label htmlFor="status-ref">Application Reference Number *</Label>
             <Input
               id="status-ref"
-              value={referenceNumber}
-              onChange={(e) => {
-                setReferenceNumber(e.target.value);
-                if (error) setError(null);
-              }}
-              placeholder="e.g., RIS-2027-XXXX"
+              placeholder="e.g., RIS-2027-0001"
+              {...register("referenceNumber", {
+                onChange: () => lookupResult && setLookupResult(null),
+              })}
             />
+            {errors.referenceNumber && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.referenceNumber.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="status-contact">
@@ -86,13 +105,16 @@ export function StatusTracker() {
             </Label>
             <Input
               id="status-contact"
-              value={contact}
-              onChange={(e) => {
-                setContact(e.target.value);
-                if (error) setError(null);
-              }}
               placeholder="Registered phone or email"
+              {...register("contact", {
+                onChange: () => lookupResult && setLookupResult(null),
+              })}
             />
+            {errors.contact && (
+              <p role="alert" className="text-[12.5px] text-destructive">
+                {errors.contact.message}
+              </p>
+            )}
           </div>
         </div>
 
@@ -101,10 +123,10 @@ export function StatusTracker() {
             type="submit"
             variant="accent"
             size="lg"
-            disabled={loading}
+            disabled={statusMutation.isPending}
             className="h-11 px-6"
           >
-            {loading ? (
+            {statusMutation.isPending ? (
               <Loader2Icon className="size-4 animate-spin" />
             ) : (
               <SearchIcon className="size-4" />
@@ -114,49 +136,14 @@ export function StatusTracker() {
         </div>
       </form>
 
-      {/* Development-Only Preview of All 7 Prepared Status States */}
-      <div className="rounded-[18px] border border-dashed border-outline bg-mist/70 p-6 sm:p-8 flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <Badge variant="outline" className="bg-white border-amber-400 text-amber-900">
-                Development Preview Only
-              </Badge>
-            </div>
-            <h2 className="font-display text-[20px] font-bold text-dark mt-1">
-              Prepared Status Result UI (Mock Data)
-            </h2>
-            <p className="text-[13.5px] text-muted-foreground">
-              Select a state below to preview how real backend responses will appear.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          {APPLICATION_STATUS_STATES.map((state) => (
-            <button
-              key={state.key}
-              type="button"
-              onClick={() => setPreviewState(state.key)}
-              className={cn(
-                "rounded-full border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer",
-                previewState === state.key
-                  ? "border-primary bg-primary text-white"
-                  : "border-line bg-white text-ink hover:border-primary/40"
-              )}
-            >
-              {state.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="rounded-card border border-line bg-white p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {activeRecord && activeStatusMeta && (
+        <div className="rounded-card border border-line bg-white p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-4xl">
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-wider text-muted-foreground">
               Reference Number
             </p>
             <p className="mt-1 font-display text-[17px] font-bold text-dark">
-              SAMPLE-0000
+              {activeRecord.referenceNumber}
             </p>
           </div>
           <div>
@@ -164,7 +151,7 @@ export function StatusTracker() {
               Applicant Name
             </p>
             <p className="mt-1 text-[15px] font-semibold text-dark">
-              Sample Applicant
+              {activeRecord.applicantName}
             </p>
           </div>
           <div>
@@ -172,7 +159,7 @@ export function StatusTracker() {
               Applied Class
             </p>
             <p className="mt-1 text-[15px] font-semibold text-dark">
-              To be fetched from API
+              {activeRecord.appliedClass}
             </p>
           </div>
           <div>
@@ -182,23 +169,23 @@ export function StatusTracker() {
             <span
               className={cn(
                 "mt-1 inline-flex rounded-full px-3 py-1 text-[12px] font-bold",
-                activePreview.badgeClass
+                activeStatusMeta.badgeClass
               )}
             >
-              {activePreview.label}
+              {activeStatusMeta.label}
             </span>
           </div>
           <div className="sm:col-span-2 lg:col-span-4 border-t border-line pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[14px]">
             <p className="text-ink">
               <strong className="text-primary">Next steps: </strong>
-              {activePreview.nextSteps}
+              {activeRecord.nextSteps}
             </p>
             <p className="text-[12.5px] text-muted-foreground shrink-0">
-              Last updated: Backend pending
+              Last updated: {new Date(activeRecord.lastUpdated).toLocaleDateString()}
             </p>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

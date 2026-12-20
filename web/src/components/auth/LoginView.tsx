@@ -1,44 +1,42 @@
 "use client";
 
+import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import React, { useRef, useState, useSyncExternalStore } from "react";
+import React, { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import {
+  AlertCircleIcon,
   ArrowLeftIcon,
-  ArrowRightIcon,
-  CheckCircle2Icon,
   EyeIcon,
   EyeOffIcon,
   GraduationCapIcon,
   Loader2Icon,
-  LogOutIcon,
   ShieldCheckIcon,
   UsersIcon,
 } from "lucide-react";
 import {
-  AUTH_STORAGE_KEY,
-  clearLocalSession,
-  getStoredUser,
-  ROLE_REDIRECT_PATHS,
-  saveLocalSession,
-  type AuthUser,
-  type UserRole,
-} from "@/lib/auth-api";
+  useLoginMutation,
+  useLogoutMutation,
+  useSessionQuery,
+} from "@/hooks/useAuth";
+import { getApiErrorMessage } from "@/lib/api-client";
+import { DEMO_ACCOUNTS, ROLE_REDIRECT_PATHS } from "@/lib/auth-api";
+import type { UserRole } from "@/types/auth.types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import {
+  loginSchema,
+  type LoginFormValues,
+} from "./validation/auth.validation";
 
 interface RoleConfig {
   id: UserRole;
   label: string;
   heading: string;
   subheading: string;
-  identifierLabel: string;
-  identifierPlaceholder: string;
-  emptyIdentifierError: string;
-  destinationLabel: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
@@ -47,33 +45,21 @@ const ROLE_CONFIGS: RoleConfig[] = [
     id: "parent",
     label: "Parent",
     heading: "Parent Login",
-    subheading: "Use your registered mobile number or email to continue.",
-    identifierLabel: "Registered Mobile Number or Email",
-    identifierPlaceholder: "e.g. +91 98000 00000 or parent@example.com",
-    emptyIdentifierError: "Please enter your registered mobile number or email.",
-    destinationLabel: "Open Parent Dashboard",
+    subheading: "Sign in using your registered parent email and password.",
     icon: UsersIcon,
   },
   {
     id: "student",
     label: "Student",
     heading: "Student Login",
-    subheading: "Continue using your school-issued admission number.",
-    identifierLabel: "Admission Number",
-    identifierPlaceholder: "e.g. RIS-2026-001",
-    emptyIdentifierError: "Please enter your admission number.",
-    destinationLabel: "Open Student Dashboard",
+    subheading: "Sign in using your school-issued student email and password.",
     icon: GraduationCapIcon,
   },
   {
     id: "staff",
     label: "Staff",
     heading: "Staff Login",
-    subheading: "Continue using your assigned Raynott Staff ID.",
-    identifierLabel: "Staff ID",
-    identifierPlaceholder: "e.g. STF-1042",
-    emptyIdentifierError: "Please enter your staff ID.",
-    destinationLabel: "Open Staff Dashboard",
+    subheading: "Sign in using your assigned staff email and password.",
     icon: ShieldCheckIcon,
   },
 ];
@@ -85,122 +71,86 @@ function parseRole(param: string | null): UserRole {
   return "parent";
 }
 
-function subscribeAuthStorage(onStoreChange: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const handler = (e: StorageEvent) => {
-    if (e.key === null || e.key === AUTH_STORAGE_KEY) {
-      onStoreChange();
-    }
-  };
-  window.addEventListener("storage", handler);
-  return () => window.removeEventListener("storage", handler);
-}
-
-function getSnapshotString(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.localStorage.getItem(AUTH_STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
 export function LoginView() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const activeRole = parseRole(searchParams.get("role"));
 
-  // Sync cleanly with localStorage without triggering cascading effect renders
-  const storedRaw = useSyncExternalStore(
-    subscribeAuthStorage,
-    getSnapshotString,
-    () => null
-  );
-  const [localUserOverride, setLocalUserOverride] = useState<AuthUser | null | undefined>(
-    undefined
-  );
+  const { data: sessionData, isLoading: sessionLoading } = useSessionQuery();
+  const loginMutation = useLoginMutation();
+  const logoutMutation = useLogoutMutation();
 
-  const currentUser: AuthUser | null =
-    localUserOverride !== undefined
-      ? localUserOverride
-      : storedRaw
-        ? getStoredUser()
-        : null;
+  const currentUser = sessionData?.user ?? null;
 
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
+  useEffect(() => {
+    if (!sessionLoading && currentUser) {
+      router.replace(ROLE_REDIRECT_PATHS[currentUser.role]);
+    }
+  }, [currentUser, router, sessionLoading]);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
   const [showPassword, setShowPassword] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<{
-    identifier?: string;
-    password?: string;
-  }>({});
-  const [submitting, setSubmitting] = useState(false);
-  const isSubmittingRef = useRef(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const isBusy = loginMutation.isPending || logoutMutation.isPending;
 
   const roleConfig =
     ROLE_CONFIGS.find((item) => item.id === activeRole) ?? ROLE_CONFIGS[0];
+  const demoAccount = DEMO_ACCOUNTS[activeRole];
 
   const handleSelectRole = (nextRole: UserRole) => {
-    if (submitting) return;
-    setIdentifier("");
-    setPassword("");
-    setFieldErrors({});
+    if (isBusy) return;
+    reset({ email: "", password: "" });
+    setAuthError(null);
     router.replace(`/login?role=${nextRole}`, { scroll: false });
   };
 
-  const validate = (): boolean => {
-    const errors: { identifier?: string; password?: string } = {};
-    if (!identifier.trim()) {
-      errors.identifier = roleConfig.emptyIdentifierError;
+  const handleUseDemoAccount = () => {
+    if (isBusy) return;
+    setValue("email", demoAccount.email, { shouldValidate: true });
+    setValue("password", demoAccount.password, { shouldValidate: true });
+    setAuthError(null);
+  };
+
+  const onSubmit = async (values: LoginFormValues) => {
+    if (isBusy) return;
+    setAuthError(null);
+
+    try {
+      const result = await loginMutation.mutateAsync(values);
+
+      if (result.user.role !== activeRole) {
+        await logoutMutation.mutateAsync();
+        setAuthError(
+          `This account belongs to the ${result.user.role} portal. Switch to the ${result.user.role} tab to sign in.`
+        );
+        return;
+      }
+
+      setValue("password", "");
+      router.replace(ROLE_REDIRECT_PATHS[result.user.role]);
+    } catch (error) {
+      setAuthError(
+        getApiErrorMessage(error, "Invalid email or password. Please try again.")
+      );
     }
-    if (!password) {
-      errors.password = "Please enter your password.";
-    } else if (password.length < 4) {
-      errors.password = "Password must be at least 4 characters.";
-    }
-    setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
   };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (isSubmittingRef.current || submitting) return;
-    if (!validate()) return;
-
-    isSubmittingRef.current = true;
-    setSubmitting(true);
-
-    const user = saveLocalSession({
-      role: activeRole,
-      identifier: identifier.trim(),
-    });
-    setLocalUserOverride(user);
-    setPassword("");
-    setFieldErrors({});
-
-    router.push(ROLE_REDIRECT_PATHS[activeRole]);
-  };
-
-  const handleLogout = () => {
-    clearLocalSession();
-    setLocalUserOverride(null);
-    setIdentifier("");
-    setPassword("");
-    setFieldErrors({});
-    setSubmitting(false);
-    isSubmittingRef.current = false;
-  };
-
-  const currentRoleConfig = currentUser
-    ? ROLE_CONFIGS.find((item) => item.id === currentUser.role) ?? ROLE_CONFIGS[0]
-    : roleConfig;
 
   return (
     <section className="min-h-screen bg-mist flex items-stretch overflow-x-clip">
       <div className="w-full grid grid-cols-1 lg:grid-cols-12 min-h-screen">
-        {/* Left Panel: Clean Typographic Indigo Welcome Panel (no image) */}
+        {/* Left Panel: Clean Typographic Indigo Welcome Panel */}
         <div className="lg:col-span-5 xl:col-span-6 bg-dark text-white px-6 py-8 sm:px-10 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between relative overflow-hidden">
-          {/* Quiet geometric arch linework echoing Raynott's brand shape */}
           <div
             className="pointer-events-none hidden lg:block absolute -bottom-24 right-12 w-[360px] h-[520px] rounded-t-full border border-white/10"
             aria-hidden="true"
@@ -251,7 +201,6 @@ export function LoginView() {
         {/* Right Panel: White Login Card */}
         <div className="lg:col-span-7 xl:col-span-6 bg-mist flex items-center justify-center px-4 py-10 sm:px-8 sm:py-12 lg:px-14">
           <div className="w-full max-w-[460px] rounded-[20px] border border-line bg-white p-6 sm:p-8 shadow-[0_18px_46px_-26px_rgba(27,22,80,0.22)]">
-            {/* Brand mark matching Header */}
             <div className="flex items-center gap-3 mb-6">
               <div
                 className="relative flex h-11 w-10 shrink-0 items-center justify-center rounded-t-full rounded-b-[4px] bg-primary text-white shadow-sm"
@@ -272,47 +221,14 @@ export function LoginView() {
               </div>
             </div>
 
-            {currentUser ? (
-              <div className="flex flex-col gap-5 py-2">
-                <div className="rounded-[14px] border border-[#C6F0D6] bg-[#ECFDF3] p-5 flex items-start gap-3">
-                  <CheckCircle2Icon className="size-5 text-[#15803D] shrink-0 mt-0.5" />
-                  <div className="min-w-0">
-                    <p className="font-display text-[18px] font-bold text-dark">
-                      Signed in as {currentUser.name}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                      <Badge variant="default" className="capitalize">
-                        {currentUser.role}
-                      </Badge>
-                      <span className="text-[13px] font-medium text-muted-foreground truncate">
-                        {currentUser.identifier}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="text-[13.5px] leading-[1.6] text-muted-foreground">
-                  Demo session saved locally in your browser. Continue to your section or log out to switch accounts.
-                </p>
-
-                <div className="flex flex-col sm:flex-row gap-2.5">
-                  <Button asChild variant="accent" size="lg" className="flex-1 h-11">
-                    <Link href={ROLE_REDIRECT_PATHS[currentUser.role]}>
-                      <span>{currentRoleConfig.destinationLabel}</span>
-                      <ArrowRightIcon className="size-4" />
-                    </Link>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className="flex-1 h-11"
-                    onClick={handleLogout}
-                  >
-                    <LogOutIcon className="size-4" />
-                    <span>Log out</span>
-                  </Button>
-                </div>
+            {sessionLoading || currentUser ? (
+              <div className="py-12 flex items-center justify-center gap-2.5 text-[14px] font-medium text-muted-foreground">
+                <Loader2Icon className="size-5 animate-spin text-primary" />
+                <span>
+                  {currentUser
+                    ? "Redirecting to your dashboard..."
+                    : "Checking session..."}
+                </span>
               </div>
             ) : (
               <>
@@ -340,7 +256,7 @@ export function LoginView() {
                         type="button"
                         role="tab"
                         aria-selected={isActive}
-                        disabled={submitting}
+                        disabled={isBusy}
                         onClick={() => handleSelectRole(role.id)}
                         className={cn(
                           "flex items-center justify-center gap-1.5 rounded-[9px] py-2.5 px-2 text-[13.5px] font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-60",
@@ -356,44 +272,50 @@ export function LoginView() {
                   })}
                 </div>
 
-                <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                <form
+                  onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                  noValidate
+                  className="space-y-4"
+                >
+                  {authError && (
+                    <div
+                      role="alert"
+                      className="rounded-[10px] border border-destructive/30 bg-red-50 px-3.5 py-2.5 text-[13px] font-medium text-destructive flex items-start gap-2"
+                    >
+                      <AlertCircleIcon className="size-4 shrink-0 mt-0.5" />
+                      <span>{authError}</span>
+                    </div>
+                  )}
+
                   <div className="space-y-1.5">
-                    <Label htmlFor="login-identifier">
-                      {roleConfig.identifierLabel}
-                    </Label>
+                    <Label htmlFor="login-email">Email Address</Label>
                     <Input
-                      id="login-identifier"
-                      name="identifier"
-                      type="text"
-                      autoComplete="username"
-                      value={identifier}
-                      disabled={submitting}
-                      onChange={(e) => {
-                        setIdentifier(e.target.value);
-                        if (fieldErrors.identifier) {
-                          setFieldErrors((prev) => ({
-                            ...prev,
-                            identifier: undefined,
-                          }));
-                        }
-                      }}
-                      placeholder={roleConfig.identifierPlaceholder}
-                      aria-invalid={Boolean(fieldErrors.identifier)}
+                      id="login-email"
+                      type="email"
+                      autoComplete="email"
+                      disabled={isBusy}
+                      placeholder={demoAccount.email}
+                      aria-invalid={Boolean(errors.email)}
                       aria-describedby={
-                        fieldErrors.identifier ? "login-identifier-error" : undefined
+                        errors.email ? "login-email-error" : undefined
                       }
                       className={cn(
                         "h-11",
-                        fieldErrors.identifier &&
+                        errors.email &&
                           "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
                       )}
+                      {...register("email", {
+                        onChange: () => {
+                          if (authError) setAuthError(null);
+                        },
+                      })}
                     />
-                    {fieldErrors.identifier && (
+                    {errors.email && (
                       <p
-                        id="login-identifier-error"
+                        id="login-email-error"
                         className="text-[12.5px] font-medium text-destructive"
                       >
-                        {fieldErrors.identifier}
+                        {errors.email.message}
                       </p>
                     )}
                   </div>
@@ -403,37 +325,31 @@ export function LoginView() {
                     <div className="relative">
                       <Input
                         id="login-password"
-                        name="password"
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
-                        value={password}
-                        disabled={submitting}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          if (fieldErrors.password) {
-                            setFieldErrors((prev) => ({
-                              ...prev,
-                              password: undefined,
-                            }));
-                          }
-                        }}
+                        disabled={isBusy}
                         placeholder="Enter your password"
-                        aria-invalid={Boolean(fieldErrors.password)}
+                        aria-invalid={Boolean(errors.password)}
                         aria-describedby={
-                          fieldErrors.password ? "login-password-error" : undefined
+                          errors.password ? "login-password-error" : undefined
                         }
                         className={cn(
                           "h-11 pr-11",
-                          fieldErrors.password &&
+                          errors.password &&
                             "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/20"
                         )}
+                        {...register("password", {
+                          onChange: () => {
+                            if (authError) setAuthError(null);
+                          },
+                        })}
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
                         aria-label={showPassword ? "Hide password" : "Show password"}
                         aria-pressed={showPassword}
-                        disabled={submitting}
+                        disabled={isBusy}
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex size-8 items-center justify-center rounded-[8px] text-muted-foreground hover:bg-mist hover:text-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                       >
                         {showPassword ? (
@@ -443,12 +359,12 @@ export function LoginView() {
                         )}
                       </button>
                     </div>
-                    {fieldErrors.password && (
+                    {errors.password && (
                       <p
                         id="login-password-error"
                         className="text-[12.5px] font-medium text-destructive"
                       >
-                        {fieldErrors.password}
+                        {errors.password.message}
                       </p>
                     )}
                   </div>
@@ -457,10 +373,10 @@ export function LoginView() {
                     type="submit"
                     variant="accent"
                     size="lg"
-                    disabled={submitting}
+                    disabled={isBusy}
                     className="w-full h-11 text-[15px] mt-2"
                   >
-                    {submitting ? (
+                    {loginMutation.isPending ? (
                       <>
                         <Loader2Icon className="size-4 animate-spin" />
                         <span>Logging in...</span>
@@ -471,9 +387,42 @@ export function LoginView() {
                   </Button>
                 </form>
 
-                <p className="mt-4 text-center text-[12px] text-muted-foreground">
-                  Frontend demo mode: user details are stored locally in your browser (passwords are not stored).
-                </p>
+                {/* Seeded Test Account Credentials */}
+                <div className="mt-5 rounded-[12px] border border-dashed border-input bg-mist/70 p-4 flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11.5px] font-bold uppercase tracking-wider text-primary">
+                      Test Account ({roleConfig.label})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleUseDemoAccount}
+                      disabled={isBusy}
+                      className="text-[12px] font-bold text-primary hover:underline cursor-pointer disabled:opacity-60"
+                    >
+                      Fill credentials
+                    </button>
+                  </div>
+                  <div className="text-[12.5px] leading-[1.55] text-muted-foreground space-y-0.5">
+                    <p>
+                      Email:{" "}
+                      <span className="font-semibold text-dark">
+                        {demoAccount.email}
+                      </span>
+                    </p>
+                    <p>
+                      Password:{" "}
+                      <span className="font-semibold text-dark">
+                        {demoAccount.password}
+                      </span>
+                    </p>
+                    <p>
+                      ID:{" "}
+                      <span className="font-semibold text-dark">
+                        {demoAccount.identifier}
+                      </span>
+                    </p>
+                  </div>
+                </div>
 
                 <p className="mt-5 pt-5 border-t border-line text-center text-[13px] text-muted-foreground">
                   Need help?{" "}
