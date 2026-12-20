@@ -1,9 +1,15 @@
 import axios from "axios";
 
-const RAW_API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
-
-const API_BASE_URL = RAW_API_URL.replace(/\/+$/, "").replace(/\/api$/, "");
+const API_BASE_URL =
+  typeof window !== "undefined"
+    ? ""
+    : (
+        process.env.API_URL ??
+        process.env.NEXT_PUBLIC_API_URL ??
+        "http://localhost:5000"
+      )
+        .replace(/\/+$/, "")
+        .replace(/\/api$/, "");
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
