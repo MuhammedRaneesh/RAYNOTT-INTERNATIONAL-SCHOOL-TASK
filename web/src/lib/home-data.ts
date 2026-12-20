@@ -1,7 +1,7 @@
 export const HERO_QUICK_LINKS = [
   { label: "Online Admission Form", href: "/admissions/apply", icon: "file-pen" as const },
   { label: "Admission Status Tracking", href: "/admissions/status", icon: "clipboard-check" as const },
-  { label: "Book a Campus Visit", href: "/contact", icon: "calendar" as const },
+  { label: "Book a Campus Visit", href: "/admissions/visit", icon: "calendar" as const },
   { label: "Pay Fees", href: "/pay-fees", icon: "wallet" as const },
 ];
 

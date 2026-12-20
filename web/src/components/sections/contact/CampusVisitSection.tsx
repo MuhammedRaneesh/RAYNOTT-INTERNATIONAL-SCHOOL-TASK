@@ -48,12 +48,12 @@ export function CampusVisitSection() {
                 <CheckCircle2Icon className="size-5 text-[#15803D] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-display text-[17.5px] font-bold text-dark">
-                    Visit request preview saved
+                    Campus visit request preview received
                   </p>
                   <p className="mt-1 text-[14px] text-muted-foreground">
                     Requested for{" "}
                     <strong className="text-dark">{visitDate || "selected date"}</strong>{" "}
-                    ({visitTime}). Connect a booking endpoint to confirm campus appointments automatically.
+                    ({visitTime}). Frontend demo mode — call or email the Admissions Office to confirm a real visit.
                   </p>
                   <Button
                     type="button"
